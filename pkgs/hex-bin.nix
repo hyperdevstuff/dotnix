@@ -59,11 +59,11 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "hex-bin";
-  version = "3.4.0";
+  version = "3.5.2";
 
   src = fetchurl {
     url = "https://github.com/anomalyco/hex/releases/download/v${finalAttrs.version}/hex-${finalAttrs.version}-linux-x64.deb";
-    hash = "sha256-hibrpP9q/4cQYx5ex9mnFvMDBs/yaq2fG6ELLRcHp/c=";
+    hash = "sha256-eFy1ArtVaGXNptqe7LQaUvUHNOzvPfvemRVfd21/NGI=";
   };
 
   nativeBuildInputs = [

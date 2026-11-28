@@ -16,7 +16,7 @@
 
     hex = {
       # Keep the Home Manager module on the release packaged in pkgs/hex-bin.nix.
-      url = "github:anomalyco/hex/v3.4.0";
+      url = "github:anomalyco/hex/v3.5.2";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -69,6 +69,7 @@
     {
       nixosConfigurations.LOQ = mkHost "LOQ" ./hosts/LOQ ./home/notchd.nix;
       nixosConfigurations.LOQ-dux = mkHost "LOQ-dux" ./hosts/LOQ-dux ./home/dux.nix;
+      nixosConfigurations.LOQ-noctalia = mkHost "LOQ-noctalia" ./hosts/LOQ-noctalia ./home/noctalia.nix;
 
       # Local packages, exposed so `nix build .#<name>` works. The same set is
       # importable as `nix build -f pkgs <name>`, which is also how

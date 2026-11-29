@@ -10,6 +10,11 @@ Singleton {
 
     readonly property real mult: 1.0
     readonly property int fast:     Math.round(140 * mult)
+    // Content leaving / arriving. Leaving is quicker than arriving so a
+    // shrinking surface never shows stale content, and a growing one never
+    // shows a half-built page.
+    readonly property int exit:     Math.round(90 * mult)
+    readonly property int enter:    Math.round(150 * mult)
     readonly property int standard: Math.round(300 * mult)
     readonly property int morph:    Math.round(420 * mult)
     readonly property int shapeshift: Math.round(820 * mult)

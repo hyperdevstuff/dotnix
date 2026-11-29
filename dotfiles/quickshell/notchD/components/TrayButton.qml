@@ -55,24 +55,14 @@ Rectangle {
         hovered: mouse.containsMouse
         pressed: mouse.pressed
         focused: root.activeFocus
+        enabled: root.enabled
     }
-    Image {
+    TrayIcon {
         id: appIcon
-        x: root.showLabel ? 12 : (parent.width - width) / 2
+        x: root.showLabel ? 12 : (root.width - width) / 2
         anchors.verticalCenter: parent.verticalCenter
-        width: 20
-        height: 20
-        source: root.item ? root.item.icon : ""
-        sourceSize: Qt.size(32, 32)
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-    }
-    Icon {
-        anchors.centerIn: appIcon
-        glyph: "\uf009"
-        size: 16
-        tint: Theme.muted
-        visible: appIcon.status !== Image.Ready
+        item: root.item
+        iconSize: 20
     }
     Text {
         visible: root.showLabel
@@ -84,7 +74,7 @@ Rectangle {
         elide: Text.ElideRight
         color: Theme.fg
         font.family: Theme.fontFamily
-        font.pixelSize: 12 * Theme.textScale
+        font.pixelSize: Math.max(11, Math.round(12 * Theme.textScale))
     }
     Rectangle {
         visible: root.item && root.item.status === Status.NeedsAttention
@@ -103,7 +93,8 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: "⋮"
         color: Theme.muted
-        font.pixelSize: 18 * Theme.textScale
+        font.family: Theme.fontFamily
+        font.pixelSize: Math.max(11, Math.round(18 * Theme.textScale))
         MouseArea {
             anchors.fill: parent
             anchors.margins: -6
@@ -152,7 +143,7 @@ Rectangle {
             textFormat: Text.PlainText
             color: Theme.fg
             font.family: Theme.fontFamily
-            font.pixelSize: 11 * Theme.textScale
+            font.pixelSize: Math.max(11, Math.round(11 * Theme.textScale))
         }
         background: Rectangle {
             radius: 8

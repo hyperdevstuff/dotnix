@@ -89,6 +89,16 @@ ShellRoot {
         perf.consume(sample(14, 300, 180, 0, 0));
         check(perf.download === 0 && perf.upload === 0, "counter resets do not produce negative rates");
         check(island.mainTabs.join(",") === "Dashboard,Media,Performance", "workspace tab removed");
+        check(island.allTabs.indexOf("Workspaces") >= 0, "workspaces tab in rail order");
+        Services.Compositor.handleEventLine(JSON.stringify({WorkspacesChanged: {workspaces: [{id: 10, idx: 1, name: null, output: "eDP-1", is_urgent: false, is_active: true, is_focused: true, active_window_id: 101}]}}));
+        Services.Compositor.handleEventLine(JSON.stringify({WindowsChanged: {windows: [{id: 101, title: "Editor", app_id: "kitty", pid: 1000, workspace_id: 10, is_focused: true, is_floating: false, is_urgent: false}]}}));
+        check(Services.Compositor.windows.length === 1 && Services.Compositor.windowsForWorkspace(10).length === 1, "compositor initial windows loaded");
+        Services.Compositor.handleEventLine(JSON.stringify({WindowOpenedOrChanged: {window: {id: 102, title: "Browser", app_id: "firefox", pid: 1001, workspace_id: 10, is_focused: true, is_floating: false, is_urgent: false}}}));
+        check(Services.Compositor.windows.length === 2 && Services.Compositor.windows[1].active && !Services.Compositor.windows[0].active, "compositor upsertWindow shifts focus");
+        Services.Compositor.handleEventLine(JSON.stringify({WindowFocusChanged: {id: 101}}));
+        check(Services.Compositor.windows[0].active && !Services.Compositor.windows[1].active, "compositor WindowFocusChanged updates focus");
+        Services.Compositor.handleEventLine(JSON.stringify({WindowClosed: {id: 102}}));
+        check(Services.Compositor.windows.length === 1, "compositor WindowClosed removes window");
     }
     property int step: 0
     Timer {
@@ -96,8 +106,11 @@ ShellRoot {
         onTriggered: {
             step++;
             if (step === 1) island.openHub();
-            if (step === 3) island.selectTab("Media");
-            if (step === 5) island.selectTab("Performance");
+            if (step === 2) island.selectTab("Workspaces", true);
+            if (step === 3) island.selectTab("Tray", true);
+            if (step === 4) island.selectTab("Dashboard", true);
+            if (step === 5) island.selectTab("Media");
+            if (step === 6) island.selectTab("Performance");
             if (step === 7) { testWindow.width = 500; testWindow.height = 240; island.selectTab("Dashboard"); }
             if (step === 9) island.selectTab("Media");
             if (step === 11) island.selectTab("Performance");

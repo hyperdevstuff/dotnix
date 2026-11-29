@@ -291,12 +291,13 @@ ShellRoot {
             return;
         islandState.closeRunner();
         islandState.collapse();
-        if (["calendar", "tray", "appearance", "activity"].indexOf(action) >= 0) {
+        if (["calendar", "tray", "appearance", "activity", "workspaces"].indexOf(action) >= 0) {
             islandState.selectTab(({
                     calendar: "Calendar",
                     tray: "Tray",
                     appearance: "Appearance",
-                    activity: "Activity"
+                    activity: "Activity",
+                    workspaces: "Workspaces"
                 })[action]);
         } else if (action === "screenshot") {
             Quickshell.execDetached(["notchd-screenshot"]);
@@ -543,8 +544,12 @@ ShellRoot {
             islandState.openHub();
         }
         function openTab(tab: string) {
-            if (["Dashboard", "Media", "Performance", "Limits", "Clipboard", "Calendar", "Tray", "Appearance", "Activity"].indexOf(tab) >= 0 && !lockScreen.locked)
+            if (["Dashboard", "Workspaces", "Media", "Performance", "Limits", "Clipboard", "Calendar", "Tray", "Appearance", "Activity"].indexOf(tab) >= 0 && !lockScreen.locked)
                 islandState.selectTab(tab);
+        }
+        function openWorkspaces() {
+            if (!lockScreen.locked)
+                islandState.selectTab("Workspaces");
         }
         function openAppearance() {
             if (!lockScreen.locked)

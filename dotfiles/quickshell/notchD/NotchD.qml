@@ -9,7 +9,7 @@ import "vendor/dux" as Dux
 
 // One centered spring-driven surface for the pill, live activities, hub
 // and authentication. Details are hosted in the center of the expanded hub.
-Item {
+FocusScope {
     id: root
 
     // Injected
@@ -95,9 +95,11 @@ Item {
     }
 
     readonly property real availableH: Math.max(1, screen ? screen.height - Theme.topGap - 12 : 540)
-    readonly property real pageW: Math.min(hubW, state && state.hubTab === "Media" ? 820 : state && state.hubTab === "Performance" ? 860 : state && state.hubTab === "Calendar" ? 600 : state && (state.hubTab === "Tray" || state.hubTab === "Appearance" || state.hubTab === "Activity") ? 680 : state && (state.hubTab === "Clipboard" || state.hubTab === "Limits") ? 760 : Theme.hubW)
-    readonly property real pageH: Math.min(availableH, state && state.hubTab === "Performance" ? 490 : state && state.hubTab === "Calendar" ? hubSurface.calendarContentHeight + 84 : state && state.hubTab === "Tray" ? 300 : state && state.hubTab === "Media" ? 430 : Theme.hubH)
-    property real revealTargetH: Theme.hubH
+    // One frame for every hub destination. A tab change crossfades the content
+    // inside this frame; it never resizes the window, so switching pages is not
+    // a second morph.
+    readonly property real pageW: hubW
+    readonly property real pageH: hubH
 
     // ----------------------------------------------------------- main surface
     readonly property real targetW: {
@@ -134,8 +136,12 @@ Item {
     readonly property bool surfaceMoving: shapeMotion.running
     // The fixed-size hub is clipped by the surface; its reveal follows geometry
     // in both directions, including interrupted transitions.
-    readonly property real hubReveal: Math.max(0, Math.min(1, (surfaceH - Theme.osdH) / Math.max(1, revealTargetH - Theme.osdH)))
-    readonly property var shapeTarget: ({
+    readonly property real hubReveal: Math.max(0, Math.min(1, (surfaceH - Theme.osdH) / Math.max(1, pageH - Theme.osdH)))
+    // Content waits until the shell is past the halfway mark, so it never fades
+    // in over a shape that is still growing. Derived from the same geometry, so
+    // an interrupted open still resolves in the right place.
+    readonly property real hubEnter: Math.max(0, Math.min(1, (hubReveal - 0.45) / 0.55))
+    readonly property var finalShape: ({
             width: targetW,
             height: targetH,
             offsetAlong: 0,
@@ -145,17 +151,46 @@ Item {
             bottomLeftRadius: targetRadius,
             bottomRightRadius: targetRadius
         })
+    // A 60px pill growing to 980px in one spring moves ~100px per frame. Stage
+    // the width so the eye gets a beat at capsule size. setTarget keeps the
+    // velocity across the handoff, so the two legs read as one motion.
+    readonly property var stageShape: ({
+            width: 420,
+            height: 44,
+            offsetAlong: 0,
+            offsetCross: 0,
+            topLeftRadius: squareTop ? 0 : targetRadius,
+            topRightRadius: squareTop ? 0 : targetRadius,
+            bottomLeftRadius: targetRadius,
+            bottomRightRadius: targetRadius
+        })
+    property bool staging: false
+    readonly property var shapeTarget: staging ? stageShape : finalShape
     property bool shapeReady: false
     onShapeTargetChanged: {
-        if (targetH > Theme.osdH)
-            revealTargetH = targetH;
-        if (shapeReady) {
-            // The keyboard palette must be ready for typing immediately.
-            if (mode === "runner" || runnerLoader.item)
-                shapeMotion.snapTo(shapeTarget);
-            else
-                shapeMotion.setTarget(shapeTarget);
+        if (!shapeReady)
+            return;
+        // The keyboard palette must be ready for typing immediately.
+        if (mode === "runner" || runnerLoader.item)
+            shapeMotion.snapTo(shapeTarget);
+        else
+            shapeMotion.setTarget(shapeTarget);
+    }
+    onModeChanged: {
+        const opens = mode === "hub" && finalShape.width > 600 && shapeMotion.currentWidth < 240 && !Motion.reduceMotion;
+        if (opens) {
+            staging = true;
+            stageTimer.restart();
+        } else {
+            stageTimer.stop();
+            staging = false;
         }
+        rememberFlyout();
+    }
+    Timer {
+        id: stageTimer
+        interval: 110
+        onTriggered: root.staging = false
     }
     Component.onCompleted: {
         shapeMotion.snapTo(shapeTarget);
@@ -163,8 +198,10 @@ Item {
     }
     Dux.VectorSpringMotion {
         id: shapeMotion
-        stiffness: 900
-        damping: 60
+        // ζ ≈ 0.81, ~1 % overshoot, ~280 ms to rest over the full travel.
+        // Softer than dux's 600/49 because the hub travels 920px, not 200.
+        stiffness: 220
+        damping: 24
         reducedMotion: Motion.reduceMotion
     }
 
@@ -213,7 +250,8 @@ Item {
                 visible: opacity > 0.001
                 Behavior on opacity {
                     NumberAnimation {
-                        duration: Motion.fast
+                        duration: Motion.exit
+                        easing.type: Easing.OutQuad
                     }
                 }
 
@@ -323,7 +361,8 @@ Item {
 
             Components.HubSurface {
                 id: hubSurface
-                enabled: root.mode === "hub"
+                focus: root.mode === "hub"
+                enabled: root.mode === "hub" || opacity > 0.001
                 width: root.pageW
                 height: root.pageH
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -331,7 +370,24 @@ Item {
                 state: root.state
                 onWallpapersRequested: root.wallpapersRequested()
                 onSettingRequested: (key, value) => root.settingRequested(key, value)
-                opacity: root.mode === "hub" && flyoutItem.opacity < 0.01 && runnerLoader.opacity < 0.01 ? root.hubReveal : 0
+                // Content unfurls downward from under the notch instead of
+                // being wiped open by a clip rectangle.
+                transformOrigin: Item.Top
+                scale: 0.985 + 0.015 * root.hubEnter
+                transform: Translate {
+                    y: -6 * (1 - root.hubEnter)
+                }
+                opacity: root.mode === "hub" && flyoutItem.opacity < 0.01 && runnerLoader.opacity < 0.01 ? root.hubEnter : 0
+                // Isolate the fade: a parent's opacity otherwise multiplies into
+                // every child, so cards and their labels blend through each other.
+                layer.enabled: root.mode === "hub" && shapeMotion.running
+                Behavior on opacity {
+                    enabled: root.mode !== "hub"
+                    NumberAnimation {
+                        duration: Motion.exit
+                        easing.type: Easing.OutQuad
+                    }
+                }
                 visible: opacity > 0.001
             }
 
@@ -478,7 +534,8 @@ Item {
             opacity: root.mode === "idle" ? 1 : 0
             Behavior on opacity {
                 NumberAnimation {
-                    duration: Motion.fast
+                    duration: Motion.exit
+                    easing.type: Easing.OutQuad
                 }
             }
 
@@ -581,7 +638,6 @@ Item {
         if (root.state && root.state.mode === "flyout" && root.state.flyoutKind.length > 0)
             lastFlyoutKind = root.state.flyoutKind;
     }
-    onModeChanged: rememberFlyout()
     Connections {
         target: root.state
         function onFlyoutKindChanged() {
@@ -702,11 +758,20 @@ Item {
             return;
         if (root.state.mode === "hub") {
             if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)) {
-                const tabs = root.state.mainTabs;
                 const delta = (event.modifiers & Qt.ShiftModifier) || event.key === Qt.Key_Backtab ? -1 : 1;
                 root.state.stepTab(delta);
                 event.accepted = true;
                 return;
+            }
+            // Direct jumps follow whatever navigation is on screen.
+            if (event.modifiers & Qt.ControlModifier) {
+                const direct = Theme.railNavigation ? root.state.allTabs : root.state.mainTabs;
+                const n = parseInt(event.text);
+                if (!isNaN(n) && n >= 1 && n <= direct.length) {
+                    root.state.selectTab(direct[n - 1], true);
+                    event.accepted = true;
+                    return;
+                }
             }
             if (root.state.hubTab !== "Dashboard")
                 return;

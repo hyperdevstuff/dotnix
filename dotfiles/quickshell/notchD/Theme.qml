@@ -96,7 +96,14 @@ Singleton {
     readonly property int osdW: 196
     readonly property int osdH: 32
     readonly property int hubW: 980
-    readonly property int hubH: 470
+    // One frame for every destination, sized to the tallest page rather than
+    // the dashboard: Performance lays out six cards and clipped 20px at 470.
+    // Shorter pages keep their content top-aligned, and Calendar scrolls.
+    readonly property int hubH: 490
+    // Navigation prototype: a vertical icon rail on the hub's left edge
+    // instead of the header's segmented control. Flip at runtime to compare.
+    property bool railNavigation: true
+    readonly property int railW: 56
     // Dashboard width is bounded by the output in NotchD.qml.
     readonly property int hubSidePad: 6
     readonly property int mediaW: 400

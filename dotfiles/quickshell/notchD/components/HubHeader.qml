@@ -6,11 +6,25 @@ import "../services" as Services
 RowLayout {
     id: root
     property var state: null
+    // Page name shown in rail mode, where the rail owns navigation.
+    property string title: ""
+    readonly property bool rail: Theme.railNavigation
     readonly property var tabs: state ? state.mainTabs : ["Dashboard", "Media", "Performance"]
+    readonly property int tabCount: Math.max(1, tabs.length)
     spacing: 6
     implicitHeight: 40
+    Text {
+        visible: root.rail
+        Layout.leftMargin: 6
+        text: root.title.length ? root.title : (root.state ? root.state.hubTab : "")
+        color: Theme.fg
+        font.family: Theme.fontFamily
+        font.pixelSize: 14 * Theme.textScale
+        font.weight: Font.DemiBold
+    }
     Rectangle {
         id: navigation
+        visible: !root.rail
         Layout.preferredWidth: Math.min(352, root.width * 0.58)
         Layout.maximumWidth: 352
         Layout.minimumWidth: 170
@@ -18,9 +32,9 @@ RowLayout {
         radius: 18
         color: Theme.surface
         Rectangle {
-            x: 3 + Math.max(0, root.tabs.indexOf(root.state ? root.state.hubTab : "Dashboard")) * (parent.width - 6) / 3
+            x: 3 + Math.max(0, root.tabs.indexOf(root.state ? root.state.hubTab : "Dashboard")) * (parent.width - 6) / root.tabCount
             y: 3
-            width: (parent.width - 6) / 3
+            width: (parent.width - 6) / root.tabCount
             height: 34
             radius: 15
             color: Theme.accentContainer
@@ -41,7 +55,7 @@ RowLayout {
                 delegate: Item {
                     required property string modelData
                     required property int index
-                    width: (navigation.width - 6) / 3
+                    width: (navigation.width - 6) / root.tabCount
                     height: 34
                     activeFocusOnTab: true
                     Accessible.role: Accessible.PageTab
@@ -83,12 +97,12 @@ RowLayout {
                     Keys.onLeftPressed: {
                         if (root.state)
                             root.state.stepTab(-1);
-                        tabButtons.itemAt((index + 2) % 3).forceActiveFocus();
+                        tabButtons.itemAt((index + root.tabCount - 1) % root.tabCount).forceActiveFocus();
                     }
                     Keys.onRightPressed: {
                         if (root.state)
                             root.state.stepTab(1);
-                        tabButtons.itemAt((index + 1) % 3).forceActiveFocus();
+                        tabButtons.itemAt((index + 1) % root.tabCount).forceActiveFocus();
                     }
                 }
             }

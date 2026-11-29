@@ -4,36 +4,142 @@ import Quickshell
 import ".."
 import "../services" as Services
 
-Item {
+FocusScope {
     id: root
     property var state: null
     signal wallpapersRequested
     signal settingRequested(string key, real value)
     readonly property real requiredWidth: 980
     readonly property string tab: state ? state.hubTab : "Dashboard"
-    readonly property bool secondary: ["Calendar", "Tray", "Appearance", "Activity", "Limits", "Clipboard"].indexOf(tab) >= 0
-    readonly property real calendarContentHeight: tab === "Calendar" && page.item ? page.item.implicitHeight : 295
+    readonly property bool secondary: ["Calendar", "Tray", "Appearance", "Activity", "Limits", "Clipboard", "Workspaces"].indexOf(tab) >= 0
+    readonly property var pageSources: ({
+            "Workspaces": "WorkspaceOverview.qml",
+            "Media": "MediaPage.qml",
+            "Performance": "PerformanceSurface.qml",
+            "Calendar": "CalendarSurface.qml",
+            "Tray": "TraySurface.qml",
+            "Appearance": "AppearanceSurface.qml",
+            "Activity": "ActivitySurface.qml",
+            "Clipboard": "ClipboardSurface.qml",
+            "Limits": "UsageSurface.qml"
+        })
+    HubRail {
+        visible: Theme.railNavigation
+        width: Theme.railW
+        anchors.left: parent.left
+        anchors.leftMargin: 16
+        anchors.top: parent.top
+        anchors.topMargin: 16
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 16
+        state: root.state
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 16
+        anchors.leftMargin: 16 + (Theme.railNavigation ? Theme.railW + 16 : 0)
         spacing: 12
         HubHeader {
             Layout.fillWidth: true
             Layout.preferredHeight: 40
             state: root.state
+            title: root.tab
         }
         Item {
+            id: stage
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            // Two page slots so a tab change crossfades: the outgoing page keeps
+            // its item and fades while the incoming one builds. Dux hosts every
+            // tab this way; two slots are enough here because only the previous
+            // page ever needs to stay alive.
+            property int front: 0
+            property string slot0: ""
+            property string slot1: ""
+            readonly property bool dashboardShown: root.tab === "Dashboard"
+            function slotTab(slot) {
+                return slot === 0 ? slot0 : slot1;
+            }
+            function setSlotTab(slot, name) {
+                if (slot === 0)
+                    slot0 = name;
+                else
+                    slot1 = name;
+            }
+            function showPage(name) {
+                if (slotTab(front) === name)
+                    return;
+                const target = 1 - front;
+                setSlotTab(target, name);
+                front = target;
+                retireTimer.restart();
+            }
+            function wirePage(item, name) {
+                if (!item)
+                    return;
+                if (item.state !== undefined)
+                    item.state = root.state;
+                if (item.refresh)
+                    item.refresh();
+                if (["Calendar", "Clipboard", "Appearance", "Activity", "Tray", "Workspaces"].indexOf(name) >= 0)
+                    item.forceActiveFocus();
+                if (item.closeRequested)
+                    item.closeRequested.connect(function () {
+                        if (root.state)
+                            root.state.collapse();
+                    });
+                if (item.settingRequested)
+                    item.settingRequested.connect(function (key, value) {
+                        root.settingRequested(key, value);
+                    });
+            }
+            readonly property string tabName: root.tab
+            onTabNameChanged: {
+                if (tabName === "Dashboard")
+                    retireTimer.restart();
+                else
+                    showPage(tabName);
+            }
+            Component.onCompleted: if (tabName !== "Dashboard")
+                showPage(tabName)
+            Timer {
+                id: retireTimer
+                interval: Math.max(240, Motion.enter + 90)
+                onTriggered: {
+                    if (stage.dashboardShown) {
+                        if (pageA.opacity <= 0.001)
+                            stage.slot0 = "";
+                        if (pageB.opacity <= 0.001)
+                            stage.slot1 = "";
+                        if (pageA.opacity > 0.001 || pageB.opacity > 0.001)
+                            retireTimer.restart();
+                    } else {
+                        const outSlot = 1 - stage.front;
+                        const outLoader = outSlot === 0 ? pageA : pageB;
+                        if (outLoader.opacity <= 0.001)
+                            stage.setSlotTab(outSlot, "");
+                        else
+                            retireTimer.restart();
+                    }
+                }
+            }
             Row {
                 id: dashboard
                 anchors.fill: parent
                 spacing: 16
-                visible: root.tab === "Dashboard"
+                enabled: stage.dashboardShown
+                opacity: stage.dashboardShown ? 1 : 0
+                visible: opacity > 0.001
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.enter
+                        easing.type: Easing.OutCubic
+                    }
+                }
                 readonly property bool wide: width >= 760
-                readonly property real mediaWidth: Math.floor((width - 32) * 0.30)
-                readonly property real controlsWidth: Math.floor((width - 32) * 0.35)
+                readonly property real mediaWidth: Math.floor((width - 32) * 0.26)
+                readonly property real controlsWidth: Math.floor((width - 32) * 0.44)
                 onVisibleChanged: if (visible)
                     Services.GameMode.refresh()
                 MediaSurface {
@@ -52,9 +158,10 @@ Item {
                     Column {
                         id: controls
                         width: parent.width
-                        spacing: 10
+                        spacing: 8
                         NotchSlider {
                             width: parent.width
+                            implicitHeight: 40
                             label: "Volume"
                             glyph: Services.System.volumeMuted ? "\uf026" : "\uf028"
                             value: Services.System.volume
@@ -65,48 +172,110 @@ Item {
                         }
                         NotchSlider {
                             width: parent.width
+                            implicitHeight: 40
                             label: "Brightness"
                             glyph: "\uf185"
                             value: Services.System.brightness
                             onMoved: value => Services.System.setBrightness(value)
                         }
+                        NotchSlider {
+                            width: parent.width
+                            implicitHeight: 40
+                            label: "Microphone"
+                            glyph: Services.System.micMuted ? "\uf131" : "\uf130"
+                            value: Services.System.micVolume
+                            muted: Services.System.micMuted
+                            canToggle: true
+                            onMoved: value => Services.System.setMicVolume(value)
+                            onToggled: Services.System.toggleMicMute()
+                        }
                         Grid {
                             width: parent.width
-                            columns: 2
-                            spacing: 8
-                            Repeater {
-                                model: Modules.enabledManifests.filter(m => ["wifi", "bluetooth", "audio", "display"].indexOf(m.id) >= 0)
-                                delegate: QuickSetting {
-                                    required property var modelData
-                                    width: (controls.width - 8) / 2
-                                    title: modelData.id === "display" ? "Night light" : modelData.title
-                                    subtitle: modelData.id === "wifi" ? Services.Network.statusText : modelData.id === "bluetooth" ? Services.Bluetooth.statusText : modelData.id === "audio" ? (Services.System.volumeMuted ? "Muted" : Services.System.sinkName) : Services.System.nightLight ? "Tint enabled" : "Off"
-                                    symbol: modelData.id === "wifi" ? Services.Network.wifiEnabled ? "wifi" : "wifi_off" : modelData.id === "bluetooth" ? "bluetooth" : modelData.id === "audio" ? Services.System.volumeMuted ? "volume_off" : "volume_up" : "dark_mode"
-                                    checked: modelData.id === "wifi" ? Services.Network.wifiEnabled : modelData.id === "bluetooth" ? Services.Bluetooth.enabled : modelData.id === "audio" ? !Services.System.volumeMuted : Services.System.nightLight
-                                    toggleable: true
-                                    onTriggered: {
-                                        if (modelData.id === "wifi")
-                                            Services.Network.toggleWifi();
-                                        else if (modelData.id === "bluetooth")
-                                            Services.Bluetooth.toggle();
-                                        else if (modelData.id === "audio")
-                                            Services.System.toggleMute();
-                                        else
-                                            Services.System.setNightLight(!Services.System.nightLight);
-                                    }
-                                    onDetailsRequested: if (root.state)
-                                        root.state.openFlyout(modelData.id)
+                            columns: 4
+                            spacing: 6
+                            readonly property real cellW: Math.max(1, (width - spacing * 3) / 4)
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Wi-Fi"
+                                symbol: Services.Network.wifiEnabled ? "wifi" : "wifi_off"
+                                checked: Services.Network.wifiEnabled
+                                onToggled: Services.Network.toggleWifi()
+                                onDetailsRequested: if (root.state)
+                                    root.state.openFlyout("wifi")
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Bluetooth"
+                                symbol: "bluetooth"
+                                checked: Services.Bluetooth.enabled
+                                onToggled: Services.Bluetooth.toggle()
+                                onDetailsRequested: if (root.state)
+                                    root.state.openFlyout("bluetooth")
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Audio"
+                                symbol: Services.System.volumeMuted ? "volume_off" : "volume_up"
+                                checked: !Services.System.volumeMuted
+                                onToggled: Services.System.toggleMute()
+                                onDetailsRequested: if (root.state)
+                                    root.state.openFlyout("audio")
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Night light"
+                                symbol: "dark_mode"
+                                checked: Services.System.nightLight
+                                onToggled: Services.System.setNightLight(!Services.System.nightLight)
+                                onDetailsRequested: if (root.state)
+                                    root.state.openFlyout("display")
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Mic"
+                                symbol: Services.System.micMuted ? "mic_off" : "mic"
+                                checked: !Services.System.micMuted
+                                onToggled: Services.System.toggleMicMute()
+                                onDetailsRequested: if (root.state)
+                                    root.state.openFlyout("audio")
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "DND"
+                                symbol: "notifications"
+                                checked: Services.Notifications.dnd
+                                onToggled: Services.Notifications.dnd = !Services.Notifications.dnd
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Keep awake"
+                                symbol: "coffee"
+                                checked: Services.KeepAwake.active
+                                onToggled: {
+                                    if (Services.KeepAwake.active)
+                                        Services.KeepAwake.stop();
+                                    else
+                                        Services.KeepAwake.start(30);
                                 }
+                                onDetailsRequested: if (root.state)
+                                    root.state.selectTab("Activity", true)
+                            }
+                            CcToggle {
+                                width: parent.cellW
+                                title: "Game mode"
+                                symbol: "play_arrow"
+                                checked: Services.GameMode.active
+                                onToggled: Services.GameMode.toggle()
                             }
                         }
                         Grid {
                             width: parent.width
-                            columns: 3
+                            columns: 4
                             spacing: 6
                             Repeater {
                                 model: [
                                     {
-                                        name: "Wallpaper",
+                                        name: "Walls",
                                         symbol: "wallpaper",
                                         action: "walls"
                                     },
@@ -121,47 +290,26 @@ Item {
                                         action: "capture"
                                     },
                                     {
-                                        name: "Keep awake",
-                                        symbol: "coffee",
-                                        action: "Activity"
-                                    },
-                                    {
                                         name: "Power",
                                         symbol: "power_settings_new",
                                         action: "session"
-                                    },
-                                    {
-                                        name: "Settings",
-                                        symbol: "settings",
-                                        action: "Appearance"
-                                    },
-                                    {
-                                        name: "Game mode",
-                                        symbol: "play_arrow",
-                                        action: "game-mode"
                                     }
                                 ]
                                 delegate: Rectangle {
                                     required property var modelData
-                                    readonly property bool gameMode: modelData.action === "game-mode"
-                                    readonly property bool selected: gameMode && Services.GameMode.active
-                                    width: (controls.width - 12) / 3
-                                    height: 54
-                                    radius: 16
-                                    color: utilityMouse.pressed ? Theme.surfacePress : selected ? Theme.accentContainer : utilityMouse.containsMouse || activeFocus ? Theme.surfaceHover : "transparent"
+                                    width: Math.max(1, (controls.width - 18) / 4)
+                                    height: 36
+                                    radius: 12
+                                    color: utilityMouse.pressed ? Theme.surfacePress : utilityMouse.containsMouse || activeFocus ? Theme.surfaceHover : Theme.surface
                                     border.color: activeFocus ? Theme.accent : "transparent"
                                     activeFocusOnTab: true
-                                    Accessible.role: gameMode ? Accessible.CheckBox : Accessible.Button
+                                    Accessible.role: Accessible.Button
                                     Accessible.name: modelData.name
-                                    Accessible.checked: selected
-                                    Accessible.description: gameMode && Services.GameMode.failed ? "Could not change game mode. Try again." : ""
                                     Accessible.onPressAction: activate()
                                     function activate() {
                                         if (!root.state)
                                             return;
-                                        if (gameMode)
-                                            Services.GameMode.toggle();
-                                        else if (modelData.action === "walls")
+                                        if (modelData.action === "walls")
                                             root.wallpapersRequested();
                                         else if (modelData.action === "capture") {
                                             root.state.collapse();
@@ -169,25 +317,25 @@ Item {
                                         } else if (modelData.action === "session")
                                             root.state.openFlyout("session");
                                         else
-                                            root.state.selectTab(modelData.action);
+                                            root.state.selectTab(modelData.action, true);
                                     }
                                     Keys.onReturnPressed: activate()
                                     Keys.onSpacePressed: activate()
-                                    Column {
+                                    Row {
                                         anchors.centerIn: parent
                                         spacing: 5
                                         Symbol {
-                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.verticalCenter: parent.verticalCenter
                                             name: modelData.symbol
-                                            size: 18
-                                            tint: selected ? Theme.accentContainerInk : modelData.action === "Activity" && Services.KeepAwake.active ? Theme.accent : Theme.muted
+                                            size: 16
+                                            tint: Theme.muted
                                         }
                                         Text {
-                                            anchors.horizontalCenter: parent.horizontalCenter
-                                            text: gameMode && Services.GameMode.failed ? "Try again" : modelData.name
-                                            color: selected ? Theme.accentContainerInk : Theme.muted
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: modelData.name
+                                            color: Theme.muted
                                             font.family: Theme.fontFamily
-                                            font.pixelSize: 11 * Theme.textScale
+                                            font.pixelSize: Math.max(11, Math.round(11 * Theme.textScale))
                                         }
                                     }
                                     MouseArea {
@@ -198,6 +346,22 @@ Item {
                                         onClicked: parent.activate()
                                     }
                                 }
+                            }
+                        }
+                        Row {
+                            width: parent.width
+                            height: 30
+                            spacing: 8
+                            WindowsTile {
+                                id: windowsTile
+                                width: Math.min(136, Math.max(108, Math.round(parent.width * 0.36)))
+                                height: 30
+                                state: root.state
+                            }
+                            TrayStrip {
+                                width: Math.max(60, parent.width - windowsTile.width - 8)
+                                height: 30
+                                state: root.state
                             }
                         }
                         MediaSurface {
@@ -223,31 +387,48 @@ Item {
                     source: "NotificationCenter.qml"
                 }
             }
+            // Two page slots. `front` owns the pointer; the other one keeps its
+            // item alive while it fades out, then is released. Loaders resolve
+            // synchronously, so the incoming page is built before its fade
+            // starts and the pane never dips to empty.
             Loader {
-                id: page
+                id: pageA
+                readonly property int slot: 0
                 anchors.fill: parent
-                active: root.tab !== "Dashboard"
-                source: root.tab === "Media" ? "MediaPage.qml" : root.tab === "Performance" ? "PerformanceSurface.qml" : root.tab === "Calendar" ? "CalendarSurface.qml" : root.tab === "Tray" ? "TraySurface.qml" : root.tab === "Appearance" ? "AppearanceSurface.qml" : root.tab === "Activity" ? "ActivitySurface.qml" : root.tab === "Clipboard" ? "ClipboardSurface.qml" : root.tab === "Limits" ? "UsageSurface.qml" : ""
-                onLoaded: {
-                    if (item && item.state !== undefined)
-                        item.state = root.state;
-                    if (item && item.refresh)
-                        item.refresh();
-                    if (item && ["Calendar", "Clipboard", "Appearance", "Activity", "Tray"].indexOf(root.tab) >= 0)
-                        item.forceActiveFocus();
-                    if (item && item.closeRequested)
-                        item.closeRequested.connect(function () {
-                            if (root.state)
-                                root.state.collapse();
-                        });
-                    if (item && item.settingRequested)
-                        item.settingRequested.connect(function (key, value) {
-                            root.settingRequested(key, value);
-                        });
+                z: stage.front === slot ? 1 : 0
+                active: stage.slot0 !== "" && (!stage.dashboardShown || opacity > 0.001)
+                source: stage.slot0 !== "" ? (root.pageSources[stage.slot0] ?? "") : ""
+                opacity: stage.front === slot && !stage.dashboardShown ? 1 : 0
+                enabled: stage.front === slot && !stage.dashboardShown
+                visible: opacity > 0.001
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.enter
+                        easing.type: Easing.OutCubic
+                    }
                 }
+                onLoaded: stage.wirePage(item, stage.slot0)
+            }
+            Loader {
+                id: pageB
+                readonly property int slot: 1
+                anchors.fill: parent
+                z: stage.front === slot ? 1 : 0
+                active: stage.slot1 !== "" && (!stage.dashboardShown || opacity > 0.001)
+                source: stage.slot1 !== "" ? (root.pageSources[stage.slot1] ?? "") : ""
+                opacity: stage.front === slot && !stage.dashboardShown ? 1 : 0
+                enabled: stage.front === slot && !stage.dashboardShown
+                visible: opacity > 0.001
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: Motion.enter
+                        easing.type: Easing.OutCubic
+                    }
+                }
+                onLoaded: stage.wirePage(item, stage.slot1)
             }
             ActionButton {
-                visible: root.secondary
+                visible: root.secondary && !Theme.railNavigation
                 x: 0
                 y: 0
                 implicitWidth: 36

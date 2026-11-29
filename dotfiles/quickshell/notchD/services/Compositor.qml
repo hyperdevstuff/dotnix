@@ -57,6 +57,18 @@ Singleton {
             root.applyWorkspaceActivated(ev.WorkspaceActivated);
         } else if (ev.OverviewOpenedOrClosed) {
             root.overviewOpen = !!ev.OverviewOpenedOrClosed.is_open;
+        } else if (ev.WindowOpenedOrChanged && ev.WindowOpenedOrChanged.window) {
+            root.upsertWindow(ev.WindowOpenedOrChanged.window);
+        } else if (ev.WindowClosed && ev.WindowClosed.id !== undefined) {
+            root.removeWindow(ev.WindowClosed.id);
+        } else if (ev.WindowFocusChanged) {
+            root.setFocusedWindow(ev.WindowFocusChanged.id);
+        } else if (ev.WindowUrgencyChanged && ev.WindowUrgencyChanged.id !== undefined) {
+            root.setWindowUrgent(ev.WindowUrgencyChanged.id, !!ev.WindowUrgencyChanged.urgent);
+        } else if (ev.WorkspaceActiveWindowChanged) {
+            root.applyWorkspaceActiveWindow(ev.WorkspaceActiveWindowChanged);
+        } else if (ev.WorkspaceUrgencyChanged && ev.WorkspaceUrgencyChanged.id !== undefined) {
+            root.setWorkspaceUrgent(ev.WorkspaceUrgencyChanged.id, !!ev.WorkspaceUrgencyChanged.urgent);
         }
         // KeyboardLayoutsChanged / ConfigLoaded / CastsChanged are acknowledged
         // but not consumed by this seam.
@@ -116,6 +128,7 @@ Singleton {
                 fullscreen: false,
                 isFloating: !!w.is_floating,
                 isUrgent: !!w.is_urgent,
+                layout: w.layout || null,
                 screens: screens,
                 raw: w
             });
@@ -225,5 +238,173 @@ Singleton {
         // niri event stream does not expose fullscreen; fall back to active toplevel.
         const t = ToplevelManager.activeToplevel;
         return !!(t && t.fullscreen);
+    }
+
+    // ---------------------------------------------------------------
+    // Incremental niri event-stream handling (window + workspace level).
+    // niri emits small deltas after the initial full snapshots; these
+    // helpers keep windowsData / workspacesData live.
+    // ---------------------------------------------------------------
+
+    function cloneList(a) {
+        const out = [];
+        const s = a || [];
+        for (let i = 0; i < s.length; i++) {
+            const w = s[i];
+            if (w) out.push(w);
+        }
+        return out;
+    }
+
+    // niri WindowOpenedOrChanged {window}: upsert by id; when the incoming
+    // window reports itself focused, clear is_focused on the others.
+    function upsertWindow(w) {
+        if (!w || w.id === undefined || w.id === null) return;
+        const id = String(w.id);
+        const list = cloneList(root.windowsData);
+        const next = [];
+        let found = false;
+        for (let i = 0; i < list.length; i++) {
+            const cur = list[i];
+            if (String(cur.id) === id) {
+                found = true;
+                next.push(Object.assign({}, cur, w, { is_focused: !!w.is_focused }));
+            } else {
+                next.push(!!w.is_focused ? Object.assign({}, cur, { is_focused: false }) : cur);
+            }
+        }
+        if (!found) next.push(Object.assign({}, w, { is_focused: !!w.is_focused }));
+        root.windowsData = next;
+    }
+
+    // niri WindowClosed {id}: drop the window.
+    function removeWindow(id) {
+        if (id === undefined || id === null) return;
+        const next = [];
+        const list = root.windowsData || [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if (w && String(w.id) !== String(id)) next.push(w);
+        }
+        root.windowsData = next;
+    }
+
+    // niri WindowFocusChanged {id|null}: null clears focus everywhere.
+    function setFocusedWindow(id) {
+        const list = root.windowsData || [];
+        const next = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            const focused = id !== null && id !== undefined && !!w && String(w.id) === String(id);
+            if (w) next.push(Object.assign({}, w, { is_focused: focused }));
+            else next.push(w);
+        }
+        root.windowsData = next;
+    }
+
+    // niri WindowUrgencyChanged {id, urgent}.
+    function setWindowUrgent(id, urgent) {
+        const list = root.windowsData || [];
+        const next = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if (w && id !== null && id !== undefined && String(w.id) === String(id)) {
+                next.push(Object.assign({}, w, { is_urgent: !!urgent }));
+            } else {
+                next.push(w);
+            }
+        }
+        root.windowsData = next;
+    }
+
+    // niri WorkspaceActiveWindowChanged {workspace_id, active_window_id}.
+    function applyWorkspaceActiveWindow(ev) {
+        if (!ev) return;
+        const list = root.workspacesData || [];
+        const next = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if (w && String(w.id) === String(ev.workspace_id)) {
+                next.push(Object.assign({}, w, { active_window_id: ev.active_window_id }));
+            } else {
+                next.push(w);
+            }
+        }
+        root.workspacesData = next;
+    }
+
+    // niri WorkspaceUrgencyChanged {id, urgent}.
+    function setWorkspaceUrgent(id, urgent) {
+        const list = root.workspacesData || [];
+        const next = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if (w && id !== null && id !== undefined && String(w.id) === String(id)) {
+                next.push(Object.assign({}, w, { is_urgent: !!urgent }));
+            } else {
+                next.push(w);
+            }
+        }
+        root.workspacesData = next;
+    }
+
+    // -----------------------------------------------------------
+    // niri window / overview actions (same execDetached seam as
+    // activateWorkspace).
+    // -----------------------------------------------------------
+
+    function focusWindow(id) {
+        if (root.compositor !== "niri") return false;
+        if (id === undefined || id === null || id === "") return false;
+        Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(id)]);
+        return true;
+    }
+
+    function closeWindow(id) {
+        if (root.compositor !== "niri") return false;
+        if (id === undefined || id === null || id === "") return false;
+        Quickshell.execDetached(["niri", "msg", "action", "close-window", "--id", String(id)]);
+        return true;
+    }
+
+    function toggleOverview() {
+        if (root.compositor !== "niri") return false;
+        Quickshell.execDetached(["niri", "msg", "action", "toggle-overview"]);
+        return true;
+    }
+
+    // Windows currently on one workspace, as the overview grid expects:
+    // items from Compositor.windows carry String(workspaceId).
+    function windowsForWorkspace(wsId) {
+        const sid = String(wsId === undefined || wsId === null ? "" : wsId);
+        const list = root.windows || [];
+        const out = [];
+        for (let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if (!w) continue;
+            if (String(w.workspaceId) === sid) out.push(w);
+        }
+        return out;
+    }
+
+    // App icon path via the desktop entry, "" when nothing resolves.
+    function appIconFor(appId) {
+        const id = String(appId === undefined || appId === null ? "" : appId);
+        if (id.length === 0) return "";
+        let entry = null;
+        try {
+            entry = DesktopEntries.heuristicLookup(id) || DesktopEntries.byId(id) || null;
+        } catch (e) {
+            entry = null;
+        }
+        if (entry) {
+            const icon = entry.icon;
+            if (icon) {
+                const p = Quickshell.iconPath(String(icon), true);
+                if (p && p.length > 0) return p;
+            }
+        }
+        const fallback = Quickshell.iconPath(id, true);
+        return fallback && fallback.length > 0 ? fallback : "";
     }
 }

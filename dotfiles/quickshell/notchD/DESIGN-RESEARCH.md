@@ -305,20 +305,36 @@ calendar, limits, appearance), so the rail is the honest structure — but it is
 product decision, not a polish task, and it should land after the P0 motion fixes
 so the crossfade choreography it depends on already exists.
 
+### 5.6 Prototype, as built
+
+What shipped is the **56 px icon-only rail**, not the 136 px labeled rail
+recommended above. The deviation is deliberate: the rail exists to be A/B'd
+against the segmented control in a live session, and 56 px keeps the content at
+876 px, so the Dashboard's three-column layout stays above its 760 px `wide`
+breakpoint. Labels are not actually lost — the page name moves into the header,
+which is where a rail's label has to live anyway. If the A/B keeps the rail,
+widening it is `Theme.railW` plus turning the icon rows into icon + label rows;
+nothing else in the layout depends on the width.
+
+`Theme.railNavigation` switches between the two navigations, so both can be
+compared in one session without a rebuild. `Ctrl+Tab` walks the same nine
+destinations the rail shows, and `Ctrl+1…9` jumps directly.
+
 ## 6. Implementation order
 
-**P0 — feel (small diffs, no new features)**
+**P0 — feel (small diffs, no new features)** — done
 
-1. Freeze the frame for the three primary tabs; drop the per-tab `pageW`/`pageH`
-   (`NotchD.qml:98-99`). Kills the second morph on every tab switch.
-2. Add an outgoing-page state + crossfade in `HubSurface` (90 ms out, 160 ms in
-   at 40 ms offset) instead of `Loader.active` teleporting.
-3. Replace `opacity: hubReveal` with a content transform (opacity + scale .985 +
-   y −6) and isolate the fade with `layer.enabled` while `hubReveal` is between
-   0 and 1.
-4. Retune `shapeMotion` to 220/24 and stage the width expansion.
-5. Fix `Ctrl+Tab` to animate the indicator.
-6. Reduced motion: snap shell, opacity-only crossfade.
+1. Freeze the frame for every destination; `pageW`/`pageH` are now always
+   `hubW`/`hubH`. Kills the second morph on every tab switch.
+2. Crossfade in `HubSurface` through two page slots (150 ms in, 90 ms out)
+   instead of `Loader.active` teleporting.
+3. Content reveal is a transform (opacity + scale .985 + y −6) gated on
+   `hubEnter`, with `layer.enabled` while the surface moves so the group fade
+   does not wash out text over cards.
+4. `shapeMotion` retuned to 220/24 with a 110 ms staged width leg
+   (60 → 420 → 980) that keeps velocity across the handoff.
+5. `Ctrl+Tab` animates the indicator; `Ctrl+1…9` jump directly.
+6. Reduced motion snaps the shell and the crossfade.
 
 **P1 — reach**
 
@@ -356,3 +372,24 @@ Docs: [Qt Quick Scene Graph Default Renderer](https://doc.qt.io/qt-6/qtquick-vis
 [M3 Navigation rail](https://m3.material.io/components/navigation-rail/guidelines),
 [NN/g Tabs, Used Right](https://www.nngroup.com/articles/tabs-used-right/),
 [beUI Dynamic Island](https://beui.dev/guides/dynamic-island-react).
+
+## 8. Where dux is behind
+
+The survey above is mostly one-directional, so it is worth recording the two
+places where notchD already has the better structure. Both were pointed out by
+the user, not found in the code.
+
+- **Tray inside the control centre.** dux has no tray widget in its control
+  centre; status notifiers live elsewhere. notchD already routes tray through
+  `TraySurface` and the hub, which means the tray sits one click from the
+  sliders instead of in a separate surface. Treat this as a differentiator to
+  deepen (icon fallback, grouping, keyboard nav), not as a gap to close.
+- **Control centre inside the dashboard.** dux keeps the control centre and the
+  dashboard as separate popouts. A single 980x470 frame can host both, so the
+  dashboard can carry the full quick-setting block rather than the four tiles it
+  shows today. This is a preference, not a defect: it trades the dashboard's
+  glanceability for fewer clicks.
+
+Anything borrowed from dux should be checked against these two: a port that
+pushes the tray or the quick settings back out into their own surface is a
+regression, however good the dux implementation is.

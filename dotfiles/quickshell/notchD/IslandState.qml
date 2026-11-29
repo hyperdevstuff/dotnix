@@ -25,6 +25,9 @@ Item {
     property string hubTab: "Dashboard"
     property bool animateTabChange: false
     readonly property var mainTabs: ["Dashboard", "Media", "Performance"]
+    // Every destination, in rail order, so Ctrl+Tab walks the same list the
+    // eye sees when the rail is on.
+    readonly property var allTabs: ["Dashboard", "Workspaces", "Media", "Performance", "Activity", "Calendar", "Tray", "Clipboard", "Appearance", "Limits"]
     property string runnerReturnMode: "idle"
     property string runnerInitialQuery: ""
     signal runnerOpened(string query)
@@ -39,8 +42,9 @@ Item {
         mode = "hub";
     }
     function stepTab(delta) {
-        const i = mainTabs.indexOf(hubTab);
-        selectTab(mainTabs[((i < 0 ? 0 : i) + delta + mainTabs.length) % mainTabs.length]);
+        const tabs = Theme.railNavigation ? allTabs : mainTabs;
+        const i = tabs.indexOf(hubTab);
+        selectTab(tabs[((i < 0 ? 0 : i) + delta + tabs.length) % tabs.length], true);
     }
     function openRunner(query) {
         if (mode === "auth")
@@ -221,7 +225,7 @@ Item {
             closeRunner();
             return;
         }
-        if (mode === "hub" && ["Limits", "Clipboard", "Calendar", "Tray", "Appearance", "Activity"].indexOf(hubTab) >= 0) {
+        if (mode === "hub" && ["Limits", "Clipboard", "Calendar", "Tray", "Appearance", "Activity", "Workspaces"].indexOf(hubTab) >= 0) {
             selectTab("Dashboard");
             return;
         }

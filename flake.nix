@@ -20,6 +20,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Keep the kernel and driver on the exact revision published by Nyx CI.
+    nyx.url = "github:chaotic-cx/nyx/631a9a9088e79b6bce4a5f30b683a6fd30ba8bd0";
+
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -70,6 +73,9 @@
       nixosConfigurations.LOQ = mkHost "LOQ" ./hosts/LOQ ./home/notchd.nix;
       nixosConfigurations.LOQ-dux = mkHost "LOQ-dux" ./hosts/LOQ-dux ./home/dux.nix;
       nixosConfigurations.LOQ-noctalia = mkHost "LOQ-noctalia" ./hosts/LOQ-noctalia ./home/noctalia.nix;
+      nixosConfigurations.LOQ-noctalia-cachyos =
+        mkHost "LOQ-noctalia-cachyos" ./hosts/LOQ-noctalia-cachyos
+          ./home/noctalia.nix;
 
       # Local packages, exposed so `nix build .#<name>` works. The same set is
       # importable as `nix build -f pkgs <name>`, which is also how

@@ -85,7 +85,7 @@
     "${pkgs.proton-ge-bin.steamcompattool}";
 
   xdg.configFile."MangoHud/MangoHud.conf".text = ''
-    left=1
+    position=top-right
     font_size=18
     background_alpha=0.30
     fps
@@ -244,9 +244,9 @@
 
   home.pointerCursor = {
     enable = true;
-    name = "Bibata-Modern-Classic";
+    name = "Bibata-Modern-Ice";
     package = pkgs.bibata-cursors;
-    size = 24;
+    size = 20;
     gtk.enable = true;
   };
 

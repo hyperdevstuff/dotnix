@@ -3,7 +3,7 @@ binds {
     Mod+Space repeat=false hotkey-overlay-title="Open Noctalia launcher" { spawn "noctalia" "msg" "panel-toggle" "launcher"; }
     Mod+N repeat=false hotkey-overlay-title="Open control center" { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
     Mod+V repeat=false hotkey-overlay-title="Show clipboard history" { spawn "noctalia" "msg" "panel-toggle" "clipboard"; }
-    Mod+Shift+W repeat=false hotkey-overlay-title="Choose wallpaper" { spawn "noctalia" "msg" "panel-toggle" "wallpaper"; }
+    Mod+W repeat=false hotkey-overlay-title="Choose wallpaper" { spawn "noctalia" "msg" "panel-toggle" "wallpaper"; }
     Mod+Shift+S hotkey-overlay-title="Capture area and annotate" { spawn "noctalia" "msg" "screenshot-annotate"; }
     Super+Alt+L hotkey-overlay-title="Lock the screen" { spawn "noctalia" "msg" "session" "lock"; }
 

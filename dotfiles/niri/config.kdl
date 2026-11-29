@@ -23,8 +23,8 @@ input {
 
 // Hide the pointer while typing and after a couple of seconds of inactivity.
 cursor {
-    xcursor-theme "Bibata-Modern-Classic"
-    xcursor-size 24
+    xcursor-theme "Bibata-Modern-Ice"
+    xcursor-size 20
     hide-when-typing
     hide-after-inactive-ms 2000
 }
@@ -41,6 +41,14 @@ output "eDP-1" {
 layout {
     gaps 10
 
+    // Use 4 logical pixels at the screen edges and 10 between windows.
+    struts {
+        left -6
+        right -6
+        top -6
+        bottom -6
+    }
+
     // Always keep an empty workspace above the first one. This is the "home"
     // place (Mod+0) where the desktop widgets live. It occupies position 1,
     // so the Mod+1..9 binds below target positions 2..10.
@@ -49,9 +57,11 @@ layout {
     center-focused-column "never"
 
     preset-column-widths {
+        proportion 0.25
         proportion 0.33333
         proportion 0.5
         proportion 0.66667
+        proportion 0.75
         proportion 1.0
     }
 
@@ -83,6 +93,7 @@ layout {
         place-within-column
         corner-radius 6
     }
+ background-color "transparent"
 }
 
 hotkey-overlay {
@@ -169,6 +180,17 @@ animations {
     recent-windows-close {
         spring damping-ratio=1.0 stiffness=800 epsilon=0.001
     }
+}
+
+overview {
+  workspace-shadow {
+    off
+  }
+}
+
+layer-rule {
+    match namespace="^noctalia-wallpaper$"
+    place-within-backdrop true
 }
 
 // Firefox picture-in-picture should float.

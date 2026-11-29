@@ -365,18 +365,23 @@ nixos-rebuild build --flake ~/dotnix#LOQ
   `false` to use the proprietary kernel modules instead. Modesetting is on, and
   the Niri-recommended VRAM application profile is installed under
   `/etc/nvidia/nvidia-application-profiles-rc.d/`.
-- **Suspend:** NVIDIA power management is enabled. `LOQ-noctalia-cachyos`
-  defaults to `deep` (ACPI S3), tested in BIOS Hybrid mode with Hex open and
-  closed. The other LOQ profiles default to `s2idle` because S3 previously
-  hung in dGPU mode.
-- **Noctalia Hybrid:** `LOQ-noctalia` uses stock Linux and enables PRIME
-  render offload in BIOS Hybrid mode. Use `nvidia-offload` for apps you want
-  to render on the RTX. Hex can select a Vulkan device on its own.
-  For the first CachyOS LTS build, pass the signed Chaotic Nyx cache to
-  the build explicitly if the running generation has yet to enable it:
+- NVIDIA power management is enabled. `LOQ-noctalia-cachyos`
+  defaults to `deep` (ACPI S3), which has worked in recent testing with Hex
+  open and closed. The other LOQ profiles default to `s2idle`. To try S3 on
+  those profiles, select `deep` in `/sys/power/mem_sleep` for that boot.
+- Both Noctalia profiles enable PRIME render offload
+  in BIOS Hybrid mode. Use `nvidia-offload` for apps you want to render on
+  the RTX. Hex can select a Vulkan device on its own.
+- During the CachyOS trial, all LOQ profiles share the pinned Chaotic Nyx
+  CachyOS LTS kernel and matched NVIDIA package in `hosts/LOQ/cachyos.nix`. To
+  return the shared profiles to stock Nixpkgs packages, remove the
+  `./cachyos.nix` import from `hosts/LOQ/default.nix`. The
+  `LOQ-noctalia-cachyos` profile also imports the module directly.
+  If the running generation has yet to enable the signed cache, pass it
+  explicitly on the first CachyOS build:
 
   ```sh
-  sudo nixos-rebuild boot --flake .#LOQ-noctalia-cachyos \
+  sudo nixos-rebuild boot --flake .#LOQ \
     --option extra-substituters https://nyx-cache.chaotic.cx/ \
     --option extra-trusted-public-keys 'nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk=' \
     --option narinfo-cache-negative-ttl 0
@@ -384,8 +389,6 @@ nixos-rebuild build --flake ~/dotnix#LOQ
 
   Use `dry-build` in place of `boot` to inspect the plan. The CachyOS kernel
   and NVIDIA driver should be listed as downloads before the first build.
-  To try S3 on the stock Noctalia profile, select `deep` in
-  `/sys/power/mem_sleep` for that boot.
 - **Home Manager backups:** existing dotfiles are renamed with a `.backup`
   suffix (`home-manager.backupFileExtension`).
 - **OpenCode mouse scrolling:** `~/.config/opencode/cli.json` enables terminal

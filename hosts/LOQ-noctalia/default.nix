@@ -19,12 +19,6 @@
     powerManagement.finegrained = true;
   };
 
-  # Enable the signed cache on stock Linux before building the CachyOS profile.
-  nix.settings = {
-    extra-substituters = [ "https://nyx-cache.chaotic.cx/" ];
-    extra-trusted-public-keys = [ "nyx-cache.chaotic.cx:dJxTrgMC3V3cFfyIiBQDQorG6k1LsqurH/srpMSq7qk=" ];
-  };
-
   systemd.user.services.noctalia = {
     after = [ "niri.service" ];
     partOf = [ "niri.service" ];

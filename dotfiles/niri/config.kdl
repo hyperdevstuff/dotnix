@@ -29,14 +29,12 @@ cursor {
     hide-after-inactive-ms 2000
 }
 
-// Pinned to 144 Hz — the panel's true max. VRR is enabled below.
+// Use fixed 144 Hz until a window requesting VRR is visible.
 output "eDP-1" {
     mode "1920x1080@144.001"
     scale 1.15
     variable-refresh-rate on-demand=true
 }
-
-// niri supports VRR via `variable-refresh-rate` — enabled for the panel above.
 
 layout {
     gaps 10
@@ -191,6 +189,13 @@ overview {
 layer-rule {
     match namespace="^noctalia-backdrop"
     place-within-backdrop true
+}
+
+window-rule {
+    match app-id=r#"^steam_app_[0-9]+$"#
+    match app-id="^gamescope$"
+    match app-id="^mpv$"
+    variable-refresh-rate true
 }
 
 // Firefox picture-in-picture should float.
@@ -447,6 +452,8 @@ binds {
     Mod+Shift+P { power-off-monitors; }
 }
 
-debug { honor-xdg-activation-with-invalid-serial }
+debug {
+    honor-xdg-activation-with-invalid-serial
+}
 
 include "shell.kdl"

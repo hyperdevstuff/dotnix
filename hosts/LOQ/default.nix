@@ -10,6 +10,7 @@
   imports = [
     ./hardware-configuration.nix
     ./storage.nix
+    ./cachyos.nix
     ../../modules/nixos/base.nix
     ../../modules/nixos/nvidia.nix
     ../../modules/nixos/desktop.nix

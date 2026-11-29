@@ -33,7 +33,7 @@ cursor {
 output "eDP-1" {
     mode "1920x1080@144.001"
     scale 1.15
-    variable-refresh-rate
+    variable-refresh-rate on-demand=true
 }
 
 // niri supports VRR via `variable-refresh-rate` — enabled for the panel above.
@@ -54,7 +54,7 @@ layout {
     // so the Mod+1..9 binds below target positions 2..10.
     empty-workspace-above-first
 
-    center-focused-column "never"
+    center-focused-column "always"
 
     preset-column-widths {
         proportion 0.25
@@ -189,7 +189,7 @@ overview {
 }
 
 layer-rule {
-    match namespace="^noctalia-wallpaper$"
+    match namespace="^noctalia-backdrop"
     place-within-backdrop true
 }
 
@@ -446,5 +446,7 @@ binds {
 
     Mod+Shift+P { power-off-monitors; }
 }
+
+debug { honor-xdg-activation-with-invalid-serial }
 
 include "shell.kdl"

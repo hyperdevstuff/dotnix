@@ -20,4 +20,15 @@ binds {
     XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
 }
 
+
+recent-windows {
+   highlight {
+        padding 15
+        corner-radius 10
+    }
+    previews {
+        max-height 320
+    }
+}
+
 include "local.kdl" optional=true

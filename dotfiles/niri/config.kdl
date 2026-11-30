@@ -186,11 +186,6 @@ overview {
   }
 }
 
-layer-rule {
-    match namespace="^noctalia-backdrop"
-    place-within-backdrop true
-}
-
 window-rule {
     match app-id=r#"^steam_app_[0-9]+$"#
     match app-id="^gamescope$"

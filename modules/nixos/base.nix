@@ -18,6 +18,12 @@
 
   nix.optimise.automatic = true;
 
+  # Store optimisation already uses these priorities in the NixOS module.
+  systemd.services.nix-gc.serviceConfig = {
+    CPUSchedulingPolicy = "idle";
+    IOSchedulingClass = "idle";
+  };
+
   nixpkgs.config.allowUnfree = true;
 
   programs = {
@@ -39,6 +45,8 @@
       libXfixes
       libXrender
       libGL
+      vulkan-loader
+      libxkbcommon
       SDL2
       libpulseaudio
       alsa-lib
@@ -84,7 +92,8 @@
     enable = true;
   };
 
-  # Lid close suspends; niri's `switch-events` locks first (see config.kdl).
+  # Lid close suspends through logind. Each desktop handles pre-sleep
+  # locking via a logind delay inhibitor.
   services.logind.settings.Login = {
     HandleLidSwitch = "suspend";
     HandleLidSwitchExternalPower = "suspend";
@@ -99,7 +108,13 @@
     thermald.enable = true;
     # With 11 GB RAM, kill memory hogs before the kernel OOM killer stalls
     # the whole session.
-    earlyoom.enable = true;
+    earlyoom = {
+      enable = true;
+      extraArgs = [
+        "--avoid"
+        "^(niri|quickshell|[.]quickshell-wra|noctalia|[.]noctalia-wrapp|dms|[.]dms-wrapped|nix-daemon)$"
+      ];
+    };
   };
 
   zramSwap = {
@@ -115,6 +130,5 @@
     roboto
     inter
     nerd-fonts.jetbrains-mono
-    freetype
   ];
 }

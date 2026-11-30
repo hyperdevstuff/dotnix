@@ -89,9 +89,8 @@
     LC_TIME = "en_IN.UTF-8";
   };
 
-  # The cached full archive includes en_IN.UTF-8. The glibc locale list spells
-  # it en_IN/UTF-8, so the module's default en_IN.UTF-8/UTF-8 cannot be built.
-  i18n.glibcLocales = pkgs.glibcLocales;
+  # The cached UTF-8 archive includes en_IN.UTF-8 (listed as en_IN/UTF-8).
+  i18n.glibcLocales = pkgs.glibcLocalesUtf8;
 
   services.xserver.xkb = {
     layout = "us";
@@ -106,8 +105,6 @@
       "wheel"
       "video"
       "render"
-      "input"
-      "audio"
     ];
     shell = pkgs.fish;
   };

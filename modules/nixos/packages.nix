@@ -11,7 +11,6 @@
     nvme-cli
     powertop
     nvtopPackages.nvidia
-    git
     gh
     jq
     yq

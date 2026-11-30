@@ -95,6 +95,7 @@
     cpu_power
     cpu_mhz
     gpu_stats
+    gpu_text=iGPU,RTX 4050
     gpu_temp
     gpu_power
     ram

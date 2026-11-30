@@ -8,7 +8,11 @@ let
   #   sudo cpu-cap game 3000 2400 35 50   # P MHz, E MHz, PL1 W, PL2 W
   cpuCap = pkgs.writeShellApplication {
     name = "cpu-cap";
-    runtimeInputs = [ pkgs.coreutils pkgs.gnused ];
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.gnused
+      pkgs.util-linux
+    ];
     text = ''
       # Cap CPU frequency and package power while gaming, then restore the
       # firmware values on exit. P-cores (0-7 on this i5-12450HX) get one
@@ -16,7 +20,12 @@ let
       # cpufreq policy because intel_pstate exposes one policy per logical
       # CPU here.
       state_file=/run/cpu-cap.state
-      rapl_dir=/sys/class/powercap/intel-rapl:0
+      declare -A rapl_dirs=(
+        [rapl]=/sys/class/powercap/intel-rapl:0
+        [rapl_mmio]=/sys/class/powercap/intel-rapl-mmio:0
+      )
+      rapl_keys=(rapl rapl_mmio)
+      shopt -s nullglob
       p_max=''${CPU_CAP_P_MAX:-3200000}
       e_max=''${CPU_CAP_E_MAX:-2600000}
       pl1=''${CPU_CAP_PL1:-45000000}
@@ -25,8 +34,24 @@ let
       cmd=''${1:-game}
       shift || true
 
+      read_limit() {
+        local value=$1 scale=1
+        if [[ -n $2 ]]; then value=$2; scale=$3; fi
+        if [[ ! $value =~ ^[1-9][0-9]{0,8}$ ]]; then
+          echo "cpu-cap: invalid limit: $value" >&2
+          return 2
+        fi
+        echo "$((value * scale))"
+      }
+
       state_get() {
         sed -n "s/^$1=//p" "$state_file"
+      }
+
+      lock_state() {
+        umask 077
+        exec 9>"$state_file.lock"
+        flock -x -w 3 9
       }
 
       expand_cpu_list() {
@@ -57,70 +82,96 @@ let
         if (( is_p )); then echo "$p_max"; else echo "$e_max"; fi
       }
 
-      restore_rapl() {
-        local key=$1 value
-        value=$(state_get "$key")
-        [[ -n $value ]] || return 0
-        case $key in
-          rapl_pl2) echo "$value" > "$rapl_dir/constraint_1_power_limit_uw" 2>/dev/null || true ;;
-          rapl_pl1) echo "$value" > "$rapl_dir/constraint_0_power_limit_uw" 2>/dev/null || true ;;
-        esac
+      write_limit() {
+        local target=$1 value=$2
+        if ! printf '%s\n' "$value" > "$target"; then
+          printf 'cpu-cap: could not write %s to %s\n' "$value" "$target" >&2
+          return 1
+        fi
       }
+
+      save_state() (
+        temp=$(mktemp "$state_file.XXXXXX")
+        trap 'rm -f -- "$temp"' EXIT
+        if [[ -f $state_file ]]; then
+          cat "$state_file" > "$temp"
+        else
+          for policy in /sys/devices/system/cpu/cpufreq/policy*; do
+            original=$(cat "$policy/scaling_max_freq")
+            printf '%s=%s\n' "''${policy##*/}" "$original" >> "$temp"
+          done
+        fi
+        for key in "''${rapl_keys[@]}"; do
+          dir="''${rapl_dirs[$key]}"
+          if [[ -z $(sed -n "s/^''${key}_pl1=//p" "$temp") &&
+                -r $dir/constraint_0_power_limit_uw && -r $dir/constraint_1_power_limit_uw ]]; then
+            original2=$(cat "$dir/constraint_1_power_limit_uw")
+            original1=$(cat "$dir/constraint_0_power_limit_uw")
+            printf '%s_pl2=%s\n%s_pl1=%s\n' "$key" "$original2" "$key" "$original1" >> "$temp"
+          fi
+        done
+        mv -f -- "$temp" "$state_file"
+      )
 
       case $cmd in
         game)
-          if [[ -n ''${1:-} ]]; then p_max=$(( $1 * 1000 )); fi
-          if [[ -n ''${2:-} ]]; then e_max=$(( $2 * 1000 )); fi
-          if [[ -n ''${3:-} ]]; then pl1=$(( $3 * 1000000 )); fi
-          if [[ -n ''${4:-} ]]; then pl2=$(( $4 * 1000000 )); fi
+          p_max=$(read_limit "$p_max" "''${1:-}" 1000)
+          e_max=$(read_limit "$e_max" "''${2:-}" 1000)
+          pl1=$(read_limit "$pl1" "''${3:-}" 1000000)
+          pl2=$(read_limit "$pl2" "''${4:-}" 1000000)
 
-          if [[ ! -f $state_file ]]; then
-            : > "$state_file"
-            # RAPL is stored PL2 first so reset can restore it before PL1.
-            if [[ -r $rapl_dir/constraint_1_power_limit_uw ]]; then
-              printf 'rapl_pl2=%s\n' "$(cat "$rapl_dir/constraint_1_power_limit_uw")" >> "$state_file"
-              printf 'rapl_pl1=%s\n' "$(cat "$rapl_dir/constraint_0_power_limit_uw")" >> "$state_file"
-            fi
-            for policy in /sys/devices/system/cpu/cpufreq/policy*; do
-              printf '%s=%s\n' "$(basename "$policy")" \
-                "$(cat "$policy/scaling_max_freq")" >> "$state_file"
-            done
-          fi
-
+          lock_state
+          save_state
+          result=0
           for policy in /sys/devices/system/cpu/cpufreq/policy*; do
             target=$(policy_target "$policy")
-            stock=$(cat "$policy/cpuinfo_max_freq")
-            if (( target < stock )); then
-              echo "$target" > "$policy/scaling_max_freq" 2>/dev/null || true
-            fi
+            original=$(state_get "''${policy##*/}")
+            [[ -n $original ]] || continue
+            if (( target > original )); then target=$original; fi
+            write_limit "$policy/scaling_max_freq" "$target" || result=1
           done
 
-          if [[ -w $rapl_dir/constraint_1_power_limit_uw ]]; then
-            orig_pl2=$(state_get rapl_pl2)
-            orig_pl1=$(state_get rapl_pl1)
-            if [[ -n $orig_pl2 && -n $orig_pl1 ]]; then
-              if (( pl2 > orig_pl2 )); then pl2=$orig_pl2; fi
-              if (( pl1 > orig_pl1 )); then pl1=$orig_pl1; fi
-              if (( pl2 < pl1 )); then pl2=$pl1; fi
-              echo "$pl2" > "$rapl_dir/constraint_1_power_limit_uw" 2>/dev/null || true
-              echo "$pl1" > "$rapl_dir/constraint_0_power_limit_uw" 2>/dev/null || true
-            fi
-          fi
+          for key in "''${rapl_keys[@]}"; do
+            dir="''${rapl_dirs[$key]}"
+            orig_pl1=$(state_get "''${key}_pl1")
+            orig_pl2=$(state_get "''${key}_pl2")
+            [[ -n $orig_pl1 && -n $orig_pl2 ]] || continue
+            target2=$((pl2 < orig_pl2 ? pl2 : orig_pl2))
+            target1=$((pl1 < orig_pl1 ? pl1 : orig_pl1))
+            if (( target1 > target2 )); then target1=$target2; fi
+            write_limit "$dir/constraint_1_power_limit_uw" "$target2" || result=1
+            write_limit "$dir/constraint_0_power_limit_uw" "$target1" || result=1
+          done
 
-          echo "cpu-cap: P-cores <= $((p_max / 1000)) MHz, E-cores <= $((e_max / 1000)) MHz, PL1 $((pl1 / 1000000)) W, PL2 $((pl2 / 1000000)) W"
+          if (( result == 0 )); then
+            echo "cpu-cap: P-cores <= $((p_max / 1000)) MHz, E-cores <= $((e_max / 1000)) MHz, PL1 <= $((pl1 / 1000000)) W, PL2 <= $((pl2 / 1000000)) W"
+          fi
+          exit "$result"
           ;;
         reset)
+          lock_state
           if [[ -f $state_file ]]; then
-            restore_rapl rapl_pl2
-            restore_rapl rapl_pl1
+            result=0
             while IFS='=' read -r name value; do
               case $name in
+                rapl_pl2) path="''${rapl_dirs[rapl]}/constraint_1_power_limit_uw" ;;
+                rapl_pl1) path="''${rapl_dirs[rapl]}/constraint_0_power_limit_uw" ;;
+                rapl_mmio_pl2) path="''${rapl_dirs[rapl_mmio]}/constraint_1_power_limit_uw" ;;
+                rapl_mmio_pl1) path="''${rapl_dirs[rapl_mmio]}/constraint_0_power_limit_uw" ;;
                 policy*)
-                  echo "$value" > "/sys/devices/system/cpu/cpufreq/$name/scaling_max_freq" \
-                    2>/dev/null || true
+                  path="/sys/devices/system/cpu/cpufreq/$name/scaling_max_freq"
                   ;;
+                *) continue ;;
               esac
+              # sysfs attributes can disappear when a policy or driver is offline.
+              if [[ ! -e $path ]]; then
+                echo "cpu-cap: $path unavailable during reset" >&2
+                result=1
+                continue
+              fi
+              write_limit "$path" "$value" || result=1
             done < "$state_file"
+            if (( result != 0 )); then exit "$result"; fi
             rm -f "$state_file"
             echo "cpu-cap: restored stock CPU limits"
           fi
@@ -131,13 +182,17 @@ let
               "$(cat "$policy/scaling_max_freq")" \
               "$(cat "$policy/scaling_cur_freq" 2>/dev/null || echo n/a)"
           done
-          if [[ -r $rapl_dir/constraint_0_power_limit_uw ]]; then
-            printf 'PL1=%s W  PL2=%s W\n' \
-              "$(( $(cat "$rapl_dir/constraint_0_power_limit_uw") / 1000000 ))" \
-              "$(( $(cat "$rapl_dir/constraint_1_power_limit_uw") / 1000000 ))"
-          else
-            echo "PL1/PL2: run with sudo to read"
-          fi
+          for key in "''${rapl_keys[@]}"; do
+            dir="''${rapl_dirs[$key]}"
+            [[ -d $dir ]] || continue
+            if [[ -r $dir/constraint_0_power_limit_uw && -r $dir/constraint_1_power_limit_uw ]]; then
+              printf '%s: PL1=%s W  PL2=%s W\n' "''${dir##*/}" \
+                "$(( $(cat "$dir/constraint_0_power_limit_uw") / 1000000 ))" \
+                "$(( $(cat "$dir/constraint_1_power_limit_uw") / 1000000 ))"
+            else
+              printf '%s: run with sudo to read PL1/PL2\n' "''${dir##*/}"
+            fi
+          done
           ;;
         *)
           echo "usage: cpu-cap [game [p_mhz e_mhz pl1_w pl2_w] | reset | status]" >&2
@@ -150,8 +205,8 @@ in
 {
   environment.systemPackages = [ cpuCap ];
 
-  # GameMode runs these around a game started with `gamemoderun` (Lutris
-  # enables that per game). NOPASSWD is scoped to this one helper.
+  # GameMode starts the cap for its first client and resets it after its last
+  # client exits. NOPASSWD is scoped to this one helper.
   security.sudo.extraRules = [
     {
       users = [ username ];

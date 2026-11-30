@@ -365,10 +365,10 @@ nixos-rebuild build --flake ~/dotnix#LOQ
   `false` to use the proprietary kernel modules instead. Modesetting is on, and
   the Niri-recommended VRAM application profile is installed under
   `/etc/nvidia/nvidia-application-profiles-rc.d/`.
-- NVIDIA power management is enabled. `LOQ-noctalia-cachyos`
-  defaults to `deep` (ACPI S3), which has worked in recent testing with Hex
-  open and closed. The other LOQ profiles default to `s2idle`. To try S3 on
-  those profiles, select `deep` in `/sys/power/mem_sleep` for that boot.
+- NVIDIA power management is enabled. All LOQ profiles default to `deep`
+  (ACPI S3). Suspend and wake have been tested with Hex running on `LOQ-dux`.
+  Set `dotnix.memSleepDefault = "s2idle";` in a host module to override the
+  default for that profile.
 - Both Noctalia profiles enable PRIME render offload
   in BIOS Hybrid mode. Use `nvidia-offload` for apps you want to render on
   the RTX. Hex can select a Vulkan device on its own.

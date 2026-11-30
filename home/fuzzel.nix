@@ -12,20 +12,23 @@
   home.packages = [ pkgs.fuzzel ];
 
   xdg.configFile."fuzzel/fuzzel.ini".text = ''
-    include=/home/hyper/.config/matugen/generated/fuzzel-colors.ini
+    include=~/.config/matugen/generated/fuzzel-colors.ini
 
     [main]
     terminal=${pkgs.kitty}/bin/kitty --single-instance
     font=JetBrainsMono Nerd Font:size=14
     icon-theme=Papirus-Dark
     layer=overlay
-    prompt="> "
+    prompt=" "
     width=56
     lines=14
     line-height=26
     horizontal-pad=26
     vertical-pad=20
     inner-pad=14
+    dpi-aware=auto
+    show-actions=yes
+    use-bold=yes
 
     [border]
     width=1

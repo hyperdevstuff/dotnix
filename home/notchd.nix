@@ -29,6 +29,7 @@
     Unit = {
       Description = "awww wallpaper daemon";
       PartOf = [ "niri.service" ];
+      Requisite = [ "niri.service" ];
       After = [ "niri.service" ];
     };
     Service = {
@@ -49,6 +50,7 @@
     Unit = {
       Description = "Rotate the wallpaper and regenerate the desktop theme";
       PartOf = [ "niri.service" ];
+      Requisite = [ "niri.service" ];
       Wants = [ "awww-daemon.service" ];
       After = [
         "niri.service"

@@ -8,10 +8,11 @@ include "/home/hyper/.config/niri/generated/colors.kdl"
 // installed as a fallback but is intentionally not spawned.
 spawn-at-startup "/home/hyper/.local/bin/wp-boot"
 
-// Lock before logind suspends on lid close (logind HandleLidSwitch=suspend).
-// The lock is the native Quickshell lock screen; swaylock remains a fallback.
-switch-events {
-    lid-close { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "lock"; }
+// Keep the wallpaper and overview effect behind the workspace stack.
+layer-rule {
+    match namespace="^awww-daemon$"
+    match namespace="^notchd-wallpaper$"
+    place-within-backdrop true
 }
 
 // The clipboard picker is a kitty window with --class clipmenu; it should

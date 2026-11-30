@@ -33,7 +33,6 @@
     {
       nixpkgs,
       home-manager,
-      helium-browser,
       ...
     }@inputs:
     let

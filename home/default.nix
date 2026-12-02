@@ -217,6 +217,10 @@
   };
 
   home.packages = with pkgs; [
+    amberol
+    kopuz
+    obs-studio
+    wl-screenrec
     appimage-run
     brave-origin
     inputs.zen-browser.packages.${pkgs.stdenv.hostPlatform.system}.default

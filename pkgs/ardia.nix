@@ -51,11 +51,11 @@
 # in-app updater cannot replace it; bump `version` and `hash` here instead.
 stdenv.mkDerivation (finalAttrs: {
   pname = "ardia";
-  version = "0.2.47-nightly.9";
+  version = "0.2.50-nightly.1";
 
   src = fetchzip {
     url = "https://github.com/ardia-browser/ardia/releases/download/v${finalAttrs.version}/Ardia-${finalAttrs.version}-linux-x64.tar.xz";
-    hash = "sha256-qlZi1hU+q00+OIVy6D5gKAmA0gTWg7VN+iYGl3FYzLo=";
+    hash = "sha256-Y/ESWdQBnCpoIQIMsPjcgVEa3ZeO5dsykamq8FuzlII=";
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];

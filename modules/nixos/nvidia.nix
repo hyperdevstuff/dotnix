@@ -1,5 +1,8 @@
 { config, lib, ... }:
 
+let
+  vramDirectory = "/var/tmp/nvidia";
+in
 {
   options.dotnix.memSleepDefault = lib.mkOption {
     type = lib.types.enum [
@@ -33,12 +36,18 @@
       powerManagement.enable = true;
 
       # The RTX 4050 has 6141 MiB of VRAM, more than /dev/shm can hold.
-      # The LOQ's NVMe-backed /var/tmp supports unnamed temporary files and
+      # This NVMe-backed directory supports unnamed temporary files and
       # gives VRAM preservation room without depending on available RAM.
-      moduleParams.nvidia.NVreg_TemporaryFilePath = "/var/tmp";
+      moduleParams.nvidia.NVreg_TemporaryFilePath = vramDirectory;
 
       dynamicBoost.enable = true;
     };
+
+    # Btrfs passes NOCOW through to the driver's unnamed snapshot files.
+    systemd.tmpfiles.rules = [
+      "d ${vramDirectory} 0700 root root -"
+      "h ${vramDirectory} - - - - +C"
+    ];
 
     boot.kernelParams = [ "mem_sleep_default=${config.dotnix.memSleepDefault}" ];
 

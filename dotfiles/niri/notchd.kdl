@@ -8,9 +8,8 @@ include "/home/hyper/.config/niri/generated/colors.kdl"
 // installed as a fallback but is intentionally not spawned.
 spawn-at-startup "/home/hyper/.local/bin/wp-boot"
 
-// Keep the wallpaper and overview effect behind the workspace stack.
+// Keep the overview blur behind the workspace stack.
 layer-rule {
-    match namespace="^awww-daemon$"
     match namespace="^notchd-wallpaper$"
     place-within-backdrop true
 }
@@ -48,7 +47,7 @@ layer-rule {
 binds {
     Mod+D hotkey-overlay-title="Run an application" { spawn "fuzzel"; }
     Mod+Space repeat=false hotkey-overlay-title="Search apps in notchD" { spawn "sh" "-c" "quickshell ipc -c notchD call notchD toggleRunner || fuzzel"; }
-    Mod+Shift+Space repeat=false hotkey-overlay-title="Search commands in notchD" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "toggleCommandPalette"; }
+    Mod+Ctrl+Space repeat=false hotkey-overlay-title="Search commands in notchD" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "toggleCommandPalette"; }
     Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the screen" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "lock"; }
 
     // Quickshell NotchD: Mod+N opens the hub and closes it again on the next

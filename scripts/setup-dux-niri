@@ -3,6 +3,33 @@ set -euo pipefail
 
 niri_dir="${XDG_CONFIG_HOME:-$HOME/.config}/niri"
 active="$niri_dir/config.kdl"
+window_launcher='include optional=true "dotnix-window-launcher.kdl"'
+
+prepare_config() {
+  local file=$1
+  # Convert the LOQ output carried over by the DMS installer. Niri uses
+  # the first matching output block, ahead of the generated dms/outputs.kdl.
+  sed -i -E \
+    -e '/^output "eDP-1" [{][[:space:]]*$/,/^}/ s/^([[:space:]]*variable-refresh-rate)[[:space:]]*$/\1 on-demand=true/' \
+    -e '/^include optional=true "dotnix-game-vrr[.]kdl"$/d' "$file"
+  if ! grep -Fxq "$window_launcher" "$file"; then
+    printf '\n%s\n' "$window_launcher" >> "$file"
+  fi
+}
+
+# Preserve DMS's existing config and validate the updated version before replacing it.
+if [[ -f "$active" && ! -L "$active" ]]; then
+  candidate=$(mktemp -- "$niri_dir/.dotnix-config.XXXXXXXX")
+  trap 'rm -f -- "$candidate"' EXIT
+  cat -- "$active" > "$candidate"
+  prepare_config "$candidate"
+  if ! cmp -s -- "$active" "$candidate"; then
+    niri validate --config "$candidate"
+    chmod --reference="$active" "$candidate"
+    mv -T -- "$candidate" "$active"
+  fi
+  exit 0
+fi
 
 # Only migrate the old Home Manager link or set up a fresh profile.
 if [[ -L "$active" ]]; then
@@ -44,6 +71,7 @@ for name in windowrules wpblur; do
     printf '\ninclude optional=true "dms/%s.kdl"\n' "$name" >> "$staged_niri/config.kdl"
   fi
 done
+prepare_config "$staged_niri/config.kdl"
 niri validate --config "$staged_niri/config.kdl"
 
 if [[ -r "$active" ]]; then

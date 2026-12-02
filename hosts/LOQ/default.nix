@@ -6,8 +6,37 @@
   ...
 }:
 
+let
+  systemdBootModule = "system/boot/loader/systemd-boot/systemd-boot.nix";
+in
 {
+  disabledModules = [ systemdBootModule ];
+
   imports = [
+    (
+      { modulesPath, pkgs, ... }@args:
+      import (modulesPath + "/${systemdBootModule}") (
+        args
+        // {
+          pkgs = pkgs // {
+            # Set the timestamp before NixOS hashes the entry and selects its ID.
+            replaceVarsWith =
+              attrs:
+              pkgs.replaceVarsWith (
+                if (attrs.name or "") == "systemd-boot" then
+                  attrs
+                  // {
+                    postBuild = (attrs.postBuild or "") + ''
+                      substituteInPlace "$target" --replace-fail 'strftime("%F")' 'strftime("%F %R")'
+                    '';
+                  }
+                else
+                  attrs
+              );
+          };
+        }
+      )
+    )
     ./hardware-configuration.nix
     ./storage.nix
     ./cachyos.nix
@@ -73,23 +102,7 @@
 
   time.timeZone = "Asia/Kolkata";
 
-  # Use the UTF-8 locale explicitly. Bare "en_IN" resolves to
-  # en_IN.ISO8859-1, which makes xkbcommon, fuzzel and Hex fail to find a
-  # compose file ("No Compose file for locale en_IN.ISO8859-1").
-  i18n.defaultLocale = "en_IN.UTF-8";
-  i18n.extraLocaleSettings = {
-    LC_ADDRESS = "en_IN.UTF-8";
-    LC_IDENTIFICATION = "en_IN.UTF-8";
-    LC_MEASUREMENT = "en_IN.UTF-8";
-    LC_MONETARY = "en_IN.UTF-8";
-    LC_NAME = "en_IN.UTF-8";
-    LC_NUMERIC = "en_IN.UTF-8";
-    LC_PAPER = "en_IN.UTF-8";
-    LC_TELEPHONE = "en_IN.UTF-8";
-    LC_TIME = "en_IN.UTF-8";
-  };
-
-  # The cached UTF-8 archive includes en_IN.UTF-8 (listed as en_IN/UTF-8).
+  i18n.defaultLocale = "en_US.UTF-8";
   i18n.glibcLocales = pkgs.glibcLocalesUtf8;
 
   services.xserver.xkb = {

@@ -71,6 +71,7 @@
     {
       nixosConfigurations.LOQ = mkHost "LOQ" ./hosts/LOQ ./home/notchd.nix;
       nixosConfigurations.LOQ-dux = mkHost "LOQ-dux" ./hosts/LOQ-dux ./home/dux.nix;
+      nixosConfigurations.LOQ-dux-mango = mkHost "LOQ-dux-mango" ./hosts/LOQ-dux-mango ./home/dux.nix;
       nixosConfigurations.LOQ-noctalia = mkHost "LOQ-noctalia" ./hosts/LOQ-noctalia ./home/noctalia.nix;
       nixosConfigurations.LOQ-noctalia-cachyos =
         mkHost "LOQ-noctalia-cachyos" ./hosts/LOQ-noctalia-cachyos

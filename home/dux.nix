@@ -12,6 +12,7 @@ let
     osConfig.programs.dux-shell.package
     osConfig.programs.niri.package
     pkgs.coreutils
+    pkgs.diffutils
     pkgs.gnugrep
     pkgs.gnused
   ];

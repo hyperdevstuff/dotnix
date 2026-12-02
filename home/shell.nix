@@ -40,7 +40,6 @@ in
 
       # Keep fzf's widgets usable in vi insert mode; sourcing its bindings
       # happens before fish_vi_key_bindings, which would otherwise shadow them.
-      bind -M insert \cr fzf-history-widget
       bind -M insert \ct fzf-file-widget
       bind -M insert \ec fzf-cd-widget
 
@@ -144,7 +143,17 @@ in
   };
 
   programs = {
-    fzf.enable = true;
+    atuin = {
+      enable = true;
+      enableFishIntegration = true;
+      flags = [ "--disable-up-arrow" ];
+      settings.auto_sync = true;
+    };
+
+    fzf = {
+      enable = true;
+      historyWidget.fish.command = "";
+    };
 
     zoxide = {
       enable = true;

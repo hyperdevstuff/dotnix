@@ -16,8 +16,27 @@ Item {
     implicitWidth: root.iconSize
     implicitHeight: root.iconSize
 
-    // Normalized source from `item ? (item.icon || "") : ""`.
-    readonly property string source: root.item ? (root.item.icon || "") : ""
+    // Normalize tray icon sources. SNI icons may be theme names, file paths,
+    // absolute paths, or "name?path=/dir" payloads. Normalize to a URL Image can load.
+    function normalize(icon) {
+        if (icon === undefined || icon === null)
+            return "";
+        const value = String(icon).trim();
+        if (value === "")
+            return "";
+        if (value.includes("?path=")) {
+            const parts = value.split("?path=");
+            const name = parts[0].substring(parts[0].lastIndexOf("/") + 1);
+            const dir = parts[1];
+            if (dir)
+                return "file://" + dir + "/" + name;
+        }
+        if (value.startsWith("/"))
+            return "file://" + value;
+        return value;
+    }
+
+    readonly property string source: root.normalize(root.item ? root.item.icon : "")
 
     // Usable label for the letter tile: tooltipTitle || title || id, trimmed.
     readonly property string label: {

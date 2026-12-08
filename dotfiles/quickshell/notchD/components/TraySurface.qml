@@ -7,37 +7,51 @@ import "../services" as Services
 Flickable {
     id: root
     property var state: null
+
+    readonly property bool hasActive: Services.Tray.activeCount > 0
+    readonly property bool hasPassive: Services.Tray.passiveItems.length > 0
+    readonly property bool hasBoth: hasActive && hasPassive
+
     function focusFirst() {
-        const button = trayButtons.itemAt(0);
+        const button = activeRepeater.itemAt(0) || passiveRepeater.itemAt(0);
         if (button)
             button.forceActiveFocus();
     }
+
     onActiveFocusChanged: if (activeFocus)
         Qt.callLater(focusFirst)
     onVisibleChanged: if (visible)
         Qt.callLater(focusFirst)
+
     contentWidth: width
     contentHeight: content.implicitHeight
+    clip: true
+    boundsBehavior: Flickable.StopAtBounds
     activeFocusOnTab: true
+    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
     Keys.onPressed: event => {
+        const maxY = Math.max(0, contentHeight - height);
         if (event.key === Qt.Key_Down || event.key === Qt.Key_PageDown)
-            contentY = Math.min(Math.max(0, contentHeight - height), contentY + (event.key === Qt.Key_Down ? Theme.pad : height));
+            contentY = Math.min(maxY, contentY + (event.key === Qt.Key_Down ? Theme.pad : height));
         else if (event.key === Qt.Key_Up || event.key === Qt.Key_PageUp)
             contentY = Math.max(0, contentY - (event.key === Qt.Key_Up ? Theme.pad : height));
+        else if (event.key === Qt.Key_Home)
+            contentY = 0;
+        else if (event.key === Qt.Key_End)
+            contentY = maxY;
         else
             return;
         event.accepted = true;
     }
-    clip: true
-    boundsBehavior: Flickable.StopAtBounds
+
     ColumnLayout {
         id: content
         width: root.width
         spacing: Theme.pad
+
         Text {
-            Layout.leftMargin: 46
-            Layout.preferredHeight: Theme.headerH
-            verticalAlignment: Text.AlignVCenter
+            Layout.fillWidth: true
             text: "Background apps"
             textFormat: Text.PlainText
             color: Theme.fg
@@ -45,10 +59,13 @@ Flickable {
             font.pixelSize: Math.max(11, Math.round(18 * Theme.textScale))
             font.weight: Font.DemiBold
         }
+
         Text {
             Layout.fillWidth: true
             visible: Services.Tray.count > 0
-            text: Services.Tray.activeCount ? "Click to open an app. Right-click for its menu." : "No background apps are currently active."
+            text: root.hasActive
+                ? "Click to open an app. Right-click for its menu."
+                : "Apps here are hidden in the tray until they become active."
             textFormat: Text.PlainText
             color: Theme.muted
             font.family: Theme.fontFamily
@@ -56,96 +73,115 @@ Flickable {
             wrapMode: Text.Wrap
         }
 
-        // Active (non-Passive) apps.
-        Flow {
+        ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.gap
-            Repeater {
-                id: trayButtons
-                model: Services.Tray.activeItems
-                delegate: TrayButton {
-                    required property var modelData
-                    item: modelData
-                    showLabel: true
-                    width: Math.max(1, (parent.width - Theme.gap * (Math.max(1, Math.floor(parent.width / 200)) - 1)) / Math.max(1, Math.floor(parent.width / 200)))
-                    onActivated: if (root.state)
-                        root.state.collapse()
+            visible: root.hasActive
+
+            Text {
+                visible: root.hasBoth
+                Layout.fillWidth: true
+                text: "Active"
+                textFormat: Text.PlainText
+                color: Theme.muted
+                font.family: Theme.fontFamily
+                font.pixelSize: Math.max(11, Theme.fontLabel)
+                font.weight: Font.DemiBold
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.gap
+
+                Repeater {
+                    id: activeRepeater
+                    model: Services.Tray.activeItems
+                    delegate: TrayButton {
+                        required property var modelData
+                        item: modelData
+                        width: 36
+                        height: 36
+                        onActivated: if (root.state)
+                            root.state.collapse()
+                    }
                 }
             }
         }
 
-        // Clean empty state when nothing at all is registered.
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: Theme.rowH * 3
-            visible: Services.Tray.count === 0
-            Symbol {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: emptyTitle.top
-                anchors.bottomMargin: Theme.gap
-                name: "grid_view"
-                size: Theme.rowH / 2
-                tint: Theme.muted
-            }
-            Text {
-                id: emptyTitle
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.max(1, parent.width - Theme.pad * 2)
-                horizontalAlignment: Text.AlignHCenter
-                text: "No apps have registered a tray icon."
-                textFormat: Text.PlainText
-                color: Theme.fg
-                font.family: Theme.fontFamily
-                font.pixelSize: Math.max(11, Theme.fontBody)
-                font.weight: Font.DemiBold
-                wrapMode: Text.WordWrap
-            }
-            Text {
-                anchors.top: emptyTitle.bottom
-                anchors.topMargin: Theme.gap / 2
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.leftMargin: Theme.pad
-                anchors.rightMargin: Theme.pad
-                horizontalAlignment: Text.AlignHCenter
-                text: "Apps appear here when they offer a system-tray icon. Enable that option in the app if needed."
-                textFormat: Text.PlainText
-                color: Theme.muted
-                font.family: Theme.fontFamily
-                font.pixelSize: Math.max(11, Theme.fontLabel)
-                wrapMode: Text.WordWrap
-            }
-        }
-
-        // Compact muted Passive section so nothing is silently lost.
         ColumnLayout {
             Layout.fillWidth: true
             spacing: Theme.gap
-            visible: Services.Tray.passiveItems.length > 0
+            visible: root.hasPassive
+
             Text {
+                visible: root.hasBoth
                 Layout.fillWidth: true
-                text: "Passive"
+                text: "Hidden in tray"
                 textFormat: Text.PlainText
                 color: Theme.muted
                 font.family: Theme.fontFamily
                 font.pixelSize: Math.max(11, Theme.fontLabel)
                 font.weight: Font.DemiBold
             }
+
             Flow {
                 Layout.fillWidth: true
                 spacing: Theme.gap
+
                 Repeater {
+                    id: passiveRepeater
                     model: Services.Tray.passiveItems
                     delegate: TrayButton {
                         required property var modelData
                         item: modelData
-                        showLabel: true
-                        opacity: 0.6
-                        width: Math.max(1, (parent.width - Theme.gap * (Math.max(1, Math.floor(parent.width / 200)) - 1)) / Math.max(1, Math.floor(parent.width / 200)))
+                        width: 36
+                        height: 36
+                        opacity: 0.72
                         onActivated: if (root.state)
                             root.state.collapse()
                     }
+                }
+            }
+        }
+
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: Theme.rowH * 3
+            visible: Services.Tray.count === 0
+
+            Column {
+                anchors.centerIn: parent
+                width: Math.max(1, parent.width - Theme.pad * 2)
+                spacing: Theme.gap
+
+                Symbol {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: "grid_view"
+                    size: Math.max(24, Theme.rowH / 2)
+                    tint: Theme.muted
+                }
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "No background apps"
+                    textFormat: Text.PlainText
+                    color: Theme.fg
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.max(11, Theme.fontBody)
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.WordWrap
+                }
+
+                Text {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "Apps that minimise to the system tray will show up here."
+                    textFormat: Text.PlainText
+                    color: Theme.muted
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Math.max(11, Theme.fontLabel)
+                    wrapMode: Text.WordWrap
                 }
             }
         }

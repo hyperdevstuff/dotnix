@@ -65,12 +65,9 @@ in
 
   # Quickshell lives in the niri session; stop it when niri goes away.
   systemd.user.services.quickshell.Unit.PartOf = [ "niri.service" ];
-  # The shell is a config symlink: restart it whenever the QML tree changes,
-  # otherwise the session keeps running the old store path until logout.
-  systemd.user.services.quickshell.Unit.X-Restart-Triggers = [
-    "${../dotfiles/quickshell/notchD}"
-  ];
-  systemd.user.services.quickshell.Unit.X-SwitchMethod = "restart";
+  # This process owns the Wayland session lock. Restarting it during activation
+  # can orphan an active lock, so load the new shell at the next login.
+  systemd.user.services.quickshell.Unit.X-SwitchMethod = "keep-old";
 
   systemd.user.services.notchd-game-mode = {
     Unit = {

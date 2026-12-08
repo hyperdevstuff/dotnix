@@ -3,13 +3,21 @@
 // home/matugen.nix guarantees it exists before niri starts.
 include "/home/hyper/.config/niri/generated/colors.kdl"
 
+// Also override opaque workspace colors from palettes generated before this
+// setting was removed from the template.
+layout {
+    background-color "transparent"
+}
+
 // Wallpaper-first theming: wp-boot starts awww-daemon and applies a random
 // wall (regenerating kitty/foot/fuzzel via matugen). swaybg stays
 // installed as a fallback but is intentionally not spawned.
 spawn-at-startup "/home/hyper/.local/bin/wp-boot"
 
-// Keep the overview blur behind the workspace stack.
+// Keep both wallpaper surfaces out of the workspace cards. The blurred copy
+// covers the sharp wallpaper during overview, with one static backdrop.
 layer-rule {
+    match namespace="^awww-daemon$"
     match namespace="^notchd-wallpaper$"
     place-within-backdrop true
 }
@@ -49,6 +57,7 @@ binds {
     Mod+Space repeat=false hotkey-overlay-title="Search apps in notchD" { spawn "sh" "-c" "quickshell ipc -c notchD call notchD toggleRunner || fuzzel"; }
     Mod+Ctrl+Space repeat=false hotkey-overlay-title="Search commands in notchD" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "toggleCommandPalette"; }
     Super+Alt+L allow-when-locked=true hotkey-overlay-title="Lock the screen" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "lock"; }
+    Super+Alt+Shift+L allow-when-locked=true hotkey-overlay-title="Recover the lock screen with swaylock" { spawn "swaylock" "--color" "1c1b19"; }
 
     // Quickshell NotchD: Mod+N opens the hub and closes it again on the next
     // press (hub, flyout or media). Mod+Shift+N hides the whole island.
@@ -82,12 +91,8 @@ binds {
     Mod+Alt+M hotkey-overlay-title="Now playing" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "openMedia"; }
     Mod+Shift+T repeat=false hotkey-overlay-title="Open calendar" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "openCalendar"; }
     Mod+Shift+W repeat=false hotkey-overlay-title="Toggle wallpaper picker" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "toggleWallpapers"; }
-    Mod+Alt+H hotkey-overlay-title="Toggle home" { spawn "quickshell" "ipc" "-c" "notchD" "call" "notchD" "toggleHome"; }
 
     Mod+V       hotkey-overlay-title="Clipboard history" { spawn "/home/hyper/.local/bin/clipmenu"; }
 
     Mod+Shift+S hotkey-overlay-title="Capture area and annotate" { spawn "notchd-screenshot"; }
 }
-
-// Optional bindings for this machine.
-include "local.kdl" optional=true

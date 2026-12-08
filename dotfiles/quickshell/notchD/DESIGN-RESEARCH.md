@@ -225,7 +225,7 @@ destinations in two ranks:
 
 - primary: Dashboard, Media, Performance (`IslandState.qml:27`)
 - drill-downs behind dashboard tiles with a Back arrow
-  (`HubSurface.qml:14, 250-256`): Calendar, Tray, Appearance, Activity, Clipboard, Limits
+  (`HubSurface.qml:14, 250-256`): Calendar, Tray, Appearance, Activity, Clipboard
 
 and `IslandState.qml:224-225` force-resets any drill-down to Dashboard when the
 hub reopens. That is the real defect: no direct access, no way to jump sideways
@@ -277,7 +277,7 @@ leaving ~80 px for a footer (session, settings, close).
 - **Width 136 px**, rows 36 px, radius 10 px, 12 px labels DemiBold, 18 px icons,
   selected row = accent container + accent ink (reuse `ActionButton` tokens).
 - **Two groups**, not nine peers: `Overview · Media · Performance` then a hairline
-  and `Activity · Calendar · Notifications/Tray · Clipboard · Appearance · Limits`.
+  and `Activity · Calendar · Notifications/Tray · Clipboard · Appearance`.
   Grouping keeps the primary three legible as primary without a second control.
 - **Header becomes** title + clock only; the segmented control and its indicator
   go away, freeing the 352 px the control occupied.
@@ -301,7 +301,7 @@ leaving ~80 px for a footer (session, settings, close).
   is a memory test; labels are the whole reason vertical wins here.
 
 My read: the drift is already toward control centre (nine pages, clipboard,
-calendar, limits, appearance), so the rail is the honest structure — but it is a
+calendar, appearance), so the rail is the honest structure — but it is a
 product decision, not a polish task, and it should land after the P0 motion fixes
 so the crossfade choreography it depends on already exists.
 
@@ -393,3 +393,55 @@ the user, not found in the code.
 Anything borrowed from dux should be checked against these two: a port that
 pushes the tray or the quick settings back out into their own surface is a
 regression, however good the dux implementation is.
+
+---
+
+## 9. Overview blur
+
+**Mechanism.** `OverviewBackdrop.qml` instantiates one `PanelWindow` per active
+output via `Variants { model: Quickshell.screens }` with `mask: Region {}`,
+`ExclusionMode.Ignore`, and `WlrKeyboardFocus.None` so it never intercepts
+pointer or keyboard input. While `Services.Compositor.overviewOpen` is true
+(plus the `Motion.backdrop` 180 ms `OutCubic` fade back to `0`), it renders
+`Services.WallpaperCatalog.currentPath` at screen size (`PreserveAspectCrop`)
+through `QtQuick.Effects.MultiEffect` (`blurMax: 64`, peak `blur: 0.85`,
+`autoPaddingEnabled: false` so Qt does not pad transparent margins around the
+screen perimeter). When `amount` settles to `<= 0.001`, `visible` becomes
+`false` and the surface unmaps.
+
+**Why `WlrLayer.Background` and the niri rule.** Disassembly of the installed
+`niri 26.04` binary (`MappedLayer::place_within_backdrop`) confirms that niri
+only places a surface in the overview backdrop when **all three** hold:
+`place-within-backdrop true` matches in `config.kdl`, the layer is
+`WlrLayer.Background` (not `Bottom`), and `exclusive_zone` is `DontCare`
+(`ExclusionMode.Ignore`). Putting `OverviewBackdrop` on `WlrLayer.Bottom` would
+cause niri to ignore `place-within-backdrop` and scale the blur down inside
+the workspace cards. With both `awww-daemon` and `notchd-wallpaper` on
+`WlrLayer.Background`, Smithay's `LayerMap` stacks by map order (oldest bottom,
+newest top): because `awww-daemon` stays mapped from login while
+`notchd-wallpaper` only maps when the overview opens, `notchd-wallpaper` maps
+after `awww` and covers it cleanly.
+
+```kdl
+layer-rule {
+    match namespace="^notchd-wallpaper"
+    place-within-backdrop true
+}
+```
+
+**Wallpaper sync and safety timeout.** Because `WallpaperCatalog.reload()` was
+previously only invoked when `WallpaperPicker` opened, `OverviewBackdrop`
+refreshes the catalog on completion (if empty), on overview open, and on
+`Theme.palettesChanged` (triggered by `wp` via matugen) while open. To prevent
+a stuck frost if niri dies, restarts, or stalls with `overviewOpen == true`, a
+2.5 s `Timer` polls `niri msg --json overview-state` (bounded with `timeout 1s`)
+only while `overviewOpen` is true in a niri session, suppressing frost and
+fading back to sharp if `is_open` is false or IPC fails.
+
+**Offscreen limitation.** Under `QT_QPA_PLATFORM=offscreen`, Quickshell has no
+Wayland layer-shell backend (`No PanelWindow backend loaded` for `PanelWindow`
+instances) and `MultiEffect` does not execute its GPU blur shaders in offscreen
+`grabToImage` captures. QML binding/property/animation behavior is verified by
+substituting `Window` in `/tmp/opencode/ovcheck/`, while visual blur quality,
+backdrop layer stacking over `awww`, edge clamping, and niri restart recovery
+require a live Wayland niri session (see checklist in `/tmp/opencode/dux-port/LIVE-CHECKS.md`).

@@ -6,37 +6,8 @@
   ...
 }:
 
-let
-  systemdBootModule = "system/boot/loader/systemd-boot/systemd-boot.nix";
-in
 {
-  disabledModules = [ systemdBootModule ];
-
   imports = [
-    (
-      { modulesPath, pkgs, ... }@args:
-      import (modulesPath + "/${systemdBootModule}") (
-        args
-        // {
-          pkgs = pkgs // {
-            # Set the timestamp before NixOS hashes the entry and selects its ID.
-            replaceVarsWith =
-              attrs:
-              pkgs.replaceVarsWith (
-                if (attrs.name or "") == "systemd-boot" then
-                  attrs
-                  // {
-                    postBuild = (attrs.postBuild or "") + ''
-                      substituteInPlace "$target" --replace-fail 'strftime("%F")' 'strftime("%F %R")'
-                    '';
-                  }
-                else
-                  attrs
-              );
-          };
-        }
-      )
-    )
     ./hardware-configuration.nix
     ./storage.nix
     ./cachyos.nix

@@ -22,6 +22,8 @@ CLOUDFLARE_ENV = {
     "omp": "CLOUDFLARE_AI_GATEWAY_API_KEY",
     "opencode": "CLOUDFLARE_API_TOKEN",
 }
+# Agents that use only COMMON_ENV need no extra per-agent mapping.
+AGENTS = {**CLOUDFLARE_ENV, "fx": None}
 
 directory = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "inference-secrets"
 identity = directory / "identity.txt"
@@ -88,7 +90,7 @@ def main():
     setter.add_argument("field", choices=FIELDS)
     commands.add_parser("status", help="show which fields are available without printing values")
     runner = commands.add_parser("run", help="launch an agent with its provider environment")
-    runner.add_argument("agent", choices=CLOUDFLARE_ENV)
+    runner.add_argument("agent", choices=AGENTS)
     runner.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
@@ -111,7 +113,8 @@ def main():
         return
 
     env = os.environ.copy()
-    for field, variable in (COMMON_ENV | {"cloudflare": CLOUDFLARE_ENV[args.agent]}).items():
+    extra = {"cloudflare": CLOUDFLARE_ENV[args.agent]} if args.agent in CLOUDFLARE_ENV else {}
+    for field, variable in (COMMON_ENV | extra).items():
         if secrets.get(field):
             env[variable] = secrets[field]
     os.execvpe(args.command[0], args.command, env)

@@ -4,8 +4,6 @@
 // Only colors live here. Geometry (width, shadow, rounding) stays in the
 // hand-written config so this file can be regenerated without touching it.
 layout {
-    background-color "{{colors.surface.default.hex}}"
-
     border {
         active-color "{{colors.primary.default.hex}}"
         inactive-color "{{colors.outline_variant.default.hex}}"

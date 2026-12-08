@@ -460,7 +460,8 @@ upstream credentials configured in Cloudflare. Use an AI Gateway API key for
 Vercel. Setting an existing field rotates the stored value. `status` prints
 field names and readiness without printing any values.
 
-Launch `pi`, `omp`, and `opencode` normally. Their wrappers load the credentials
+Launch `pi`, `omp`, `opencode`, and `fx` normally. Their wrappers load the
+credentials
 into the process that uses them. For a separately managed OpenCode server, run
 `~/.local/bin/opencode serve` on the server's host.
 

@@ -115,20 +115,6 @@ expired notification objects. Live notifications retain their actions, while
 expired history cards do not offer dead actions. History is currently in memory
 and resets when the shell restarts. Transient notifications are popup-only.
 
-## Desktop home widgets
-
-`HomeWidgets.qml` paints a small 2×2 cluster of stat tiles (CPU, memory,
-uptime, battery) on the wallpaper. It is a `WlrLayer.Bottom` surface with an
-empty input mask, so it sits above the wallpaper but below normal windows and
-never steals clicks: right-clicking the desktop still opens `DesktopMenu`.
-
-Niri keeps an always-empty workspace above the first one
-(`empty-workspace-above-first`). `Mod+0` focuses it; `Mod+1..9` focus the
-normal workspaces (positions 2..10). The widget surface is only mapped while
-that home workspace is focused, so the spare empty workspace niri keeps at
-the bottom stays plain wallpaper. `Mod+Alt+H` (or the `toggleHome` IPC call)
-enables/disables the widgets; `status.home` reports that toggle.
-
 ## Keybindings
 
 Defined in `dotfiles/niri/config.kdl`:
@@ -145,7 +131,6 @@ Defined in `dotfiles/niri/config.kdl`:
 | `Mod+Alt+Shift+N` | Advanced networks (`nm-connection-editor`) |
 | `Mod+Alt+S` | Session flyout |
 | `Mod+Alt+M` | Now playing |
-| `Mod+Alt+H` | Toggle the desktop home widgets |
 | `Mod+Shift+B` | Brightness 60% + OSD |
 | `Mod+Shift+S` | Select a screenshot region, then annotate, copy or save |
 
@@ -168,7 +153,6 @@ quickshell ipc -c notchD call notchD status
 expand / collapse / back / toggleExpanded
 openHub / openWifi / openBluetooth / openAudio / openBattery / openDisplay
 openSession / openSettings / openAppearance / openActivity / openCalendar / openTray
-toggleHome / showHome / hideHome
 
 # media
 openMedia / closeMedia / mediaPeek
@@ -204,7 +188,6 @@ registered modules.
 ## Files
 
 - `shell.qml` — shell root, windows, lock/idle wiring, persistence, IPC.
-- `HomeWidgets.qml` — desktop home widgets (CPU, memory, uptime, battery) on the wallpaper.
 - `NotchD.qml` — morphing surface, tab pages and replacement detail loader.
 - `IslandState.qml` — idle / osd / hub / flyout / media / runner / auth state machine.
 - `LockScreen.qml` — two-page `WlSessionLock` + PAM lock screen.

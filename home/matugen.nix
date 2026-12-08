@@ -52,8 +52,6 @@
           cat > "$niri_dir/colors.kdl" <<'EOF'
     // Seed palette. `wp` replaces this with wallpaper colors.
     layout {
-        background-color "#101010"
-
         border {
             active-color "#a0a0a0"
             inactive-color "#3a3a3a"

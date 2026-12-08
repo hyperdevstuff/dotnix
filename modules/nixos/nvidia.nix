@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   vramDirectory = "/var/tmp/nvidia";
@@ -17,6 +22,13 @@ in
     hardware.graphics = {
       enable = true;
       enable32Bit = true;
+
+      # The panel is driven by the Intel iGPU, so VA-API has to come from an
+      # Intel driver. Without intel-media-driver (iHD) Chromium/Electron only
+      # finds the NVIDIA driver in /run/opengl-driver/lib/dri and vaInitialize
+      # fails with "unknown libva error". libva is patched to search that
+      # directory first, so installing iHD is all that is needed.
+      extraPackages = [ pkgs.intel-media-driver ];
     };
 
     services.xserver.videoDrivers = [ "nvidia" ];
@@ -41,6 +53,15 @@ in
       moduleParams.nvidia.NVreg_TemporaryFilePath = vramDirectory;
 
       dynamicBoost.enable = true;
+
+      # The Intel GPU drives the panel in firmware Hybrid mode. Keep the
+      # NixOS offload wrapper available on all LOQ profiles for games.
+      prime = {
+        intelBusId = "PCI:0@0:2:0";
+        nvidiaBusId = "PCI:1@0:0:0";
+        offload.enable = true;
+        offload.enableOffloadCmd = true;
+      };
     };
 
     # Btrfs passes NOCOW through to the driver's unnamed snapshot files.

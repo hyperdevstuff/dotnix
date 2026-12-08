@@ -41,6 +41,9 @@ in
     useNautilus = false;
   };
 
+  programs.kdeconnect.enable = true;
+  programs.localsend.enable = true;
+
   # Swap CapsLock and Escape below the display server. Sekiro (and other
   # DirectInput games) reads raw scancodes, so an XKB keysym swap such as
   # niri's "caps:swapescape" never reaches them. keyd rewrites the events at
@@ -80,6 +83,11 @@ in
     # still installed as a recovery fallback and keeps its own service.
     pam.services.quickshell = { };
     pam.services.swaylock = { };
+
+    # `passwd` uses its own PAM service, so without this the login keyring keeps
+    # the old password after a password change and Chromium/Electron apps block
+    # on the locked keyring. With it, pam_gnome_keyring re-encrypts the keyring.
+    pam.services.passwd.enableGnomeKeyring = true;
   };
 
   services.pipewire = {
@@ -92,6 +100,16 @@ in
   services = {
     upower.enable = true;
     power-profiles-daemon.enable = true;
+
+    # MTP/PTP cameras and phones for GTK apps, plus the gvfs mount under
+    # /run/user/$UID/gvfs. The lean build still carries libmtp (the mtp/GVfs
+    # MTP backend); gnome.gvfs would only add cloud mounts via
+    # gnome-online-accounts and gcr. The module also installs libmtp's udev
+    # rules so the device is accessible without a root-owned bus.
+    gvfs = {
+      enable = true;
+      package = pkgs.gvfs;
+    };
   };
 
   environment.sessionVariables = {
@@ -111,6 +129,12 @@ in
     kitty
     ghostty
     dolphin
+    # Supplies the MTP KIO worker and, crucially, the org.kde.kmtpd5 D-Bus
+    # service file. The session bus only activates it if that service file is
+    # in the system profile, so without this Dolphin silently drops mtp:/.
+    # Dolphin already links this exact kio-extras store path, so the closure
+    # does not grow.
+    kde.kio-extras
     swaylock
     wl-clipboard
     cliphist

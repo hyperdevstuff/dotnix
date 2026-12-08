@@ -27,7 +27,7 @@ Item {
     readonly property var mainTabs: ["Dashboard", "Media", "Performance"]
     // Every destination, in rail order, so Ctrl+Tab walks the same list the
     // eye sees when the rail is on.
-    readonly property var allTabs: ["Dashboard", "Workspaces", "Media", "Performance", "Activity", "Calendar", "Tray", "Clipboard", "Appearance", "Limits"]
+    readonly property var allTabs: ["Dashboard", "Workspaces", "Media", "Performance", "Activity", "Calendar", "Tray", "Clipboard", "Appearance"]
     property string runnerReturnMode: "idle"
     property string runnerInitialQuery: ""
     signal runnerOpened(string query)
@@ -225,7 +225,7 @@ Item {
             closeRunner();
             return;
         }
-        if (mode === "hub" && ["Limits", "Clipboard", "Calendar", "Tray", "Appearance", "Activity", "Workspaces"].indexOf(hubTab) >= 0) {
+        if (mode === "hub" && ["Clipboard", "Calendar", "Tray", "Appearance", "Activity", "Workspaces"].indexOf(hubTab) >= 0) {
             selectTab("Dashboard");
             return;
         }

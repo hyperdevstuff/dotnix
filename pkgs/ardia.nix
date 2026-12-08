@@ -1,7 +1,7 @@
 {
   lib,
   stdenv,
-  fetchzip,
+  fetchurl,
   autoPatchelfHook,
   alsa-lib,
   at-spi2-atk,
@@ -47,15 +47,15 @@
 # sandbox, which NixOS leaves enabled (AppArmor is off, so the Ubuntu-style
 # userns restriction does not apply either).
 #
-# The tarball is a self-updating nightly. Because the store is read-only the
-# in-app updater cannot replace it; bump `version` and `hash` here instead.
+# The store is read-only, so the in-app updater cannot replace this release;
+# bump `version` and the official release asset's SHA-256 here instead.
 stdenv.mkDerivation (finalAttrs: {
   pname = "ardia";
-  version = "0.2.50-nightly.1";
+  version = "0.2.50";
 
-  src = fetchzip {
+  src = fetchurl {
     url = "https://github.com/ardia-browser/ardia/releases/download/v${finalAttrs.version}/Ardia-${finalAttrs.version}-linux-x64.tar.xz";
-    hash = "sha256-Y/ESWdQBnCpoIQIMsPjcgVEa3ZeO5dsykamq8FuzlII=";
+    hash = "sha256-5EJE0V28sL66nktWx2EpZMersTHIv8hc2+YkJQui8oM=";
   };
 
   nativeBuildInputs = [ autoPatchelfHook ];

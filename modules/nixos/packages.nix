@@ -10,10 +10,11 @@
     smartmontools
     nvme-cli
     powertop
-    nvtopPackages.nvidia
+    nvtop
     gh
     jq
     yq
+    yt-dlp
     cmake
     ninja
     pkg-config

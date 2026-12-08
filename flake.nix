@@ -3,6 +3,8 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # Update Mango independently of the shared system package set.
+    nixpkgs-mango.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     home-manager = {
       url = "github:nix-community/home-manager/master";
@@ -16,7 +18,7 @@
 
     hex = {
       # Keep the Home Manager module on the release packaged in pkgs/hex-bin.nix.
-      url = "github:anomalyco/hex/v3.5.2";
+      url = "github:anomalyco/hex/v3.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

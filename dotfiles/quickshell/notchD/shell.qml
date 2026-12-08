@@ -12,6 +12,8 @@ ShellRoot {
 
     WallpaperFx {}
 
+    OverviewBackdrop {}
+
     // Cross-restart settings. JsonAdapter keeps the QML side declarative;
     // FileView writes atomically and reloads if the file changes on disk.
     //
@@ -220,14 +222,6 @@ ShellRoot {
     // Right-click on the empty desktop: wallpaper actions.
     DesktopMenu {
         id: desktopMenu
-        screen: shell.primaryScreen
-    }
-
-    // Desktop home widgets: small stat squares on the wallpaper. They live on
-    // a bottom layer behind normal windows and are only mapped on the home
-    // workspace (position 1). Mod+Alt+H toggles them.
-    HomeWidgets {
-        id: homeWidgets
         screen: shell.primaryScreen
     }
 
@@ -544,7 +538,7 @@ ShellRoot {
             islandState.openHub();
         }
         function openTab(tab: string) {
-            if (["Dashboard", "Workspaces", "Media", "Performance", "Limits", "Clipboard", "Calendar", "Tray", "Appearance", "Activity"].indexOf(tab) >= 0 && !lockScreen.locked)
+            if (["Dashboard", "Workspaces", "Media", "Performance", "Clipboard", "Calendar", "Tray", "Appearance", "Activity"].indexOf(tab) >= 0 && !lockScreen.locked)
                 islandState.selectTab(tab);
         }
         function openWorkspaces() {
@@ -759,6 +753,9 @@ ShellRoot {
             if (!lockScreen.locked)
                 lockScreen.lock();
         }
+        function lockSecure(): bool {
+            return lockScreen.secure;
+        }
         function unlock() {
             if (lockScreen.locked)
                 lockScreen.unlock();
@@ -793,16 +790,6 @@ ShellRoot {
             desktopMenu.menuOpen = false;
         }
 
-        function toggleHome() {
-            homeWidgets.enabled = !homeWidgets.enabled;
-        }
-        function showHome() {
-            homeWidgets.enabled = true;
-        }
-        function hideHome() {
-            homeWidgets.enabled = false;
-        }
-
         function setTheme(mode: string) {
             Quickshell.execDetached(["wp", "theme", mode]);
             islandState.showOsd("theme");
@@ -832,7 +819,6 @@ ShellRoot {
                 hubKinds: islandState.hubKinds,
                 interactive: islandState.interactive,
                 desktopMenu: desktopMenu.menuOpen,
-                home: homeWidgets.enabled,
                 theme: Theme.dark ? "dark" : "light",
                 media: Services.Media.hasPlayer,
                 playbackActive: Services.Idle.playbackActive,

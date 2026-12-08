@@ -1,5 +1,6 @@
 {
   config,
+  hostOutput,
   lib,
   osConfig,
   pkgs,
@@ -25,12 +26,14 @@ in
 {
   # Save and replace the old link before Home Manager removes it. Future
   # activations leave DMS's writable files alone.
-  home.activation.duxNiri = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
-    run env PATH=${setupPath} \
-      XDG_CONFIG_HOME=${lib.escapeShellArg config.xdg.configHome} \
-      XDG_STATE_HOME=${lib.escapeShellArg config.xdg.stateHome} \
-      ${pkgs.bash}/bin/bash ${../scripts/setup-dux-niri}
-  '';
+  home.activation.duxNiri = lib.mkIf (hostOutput == "LOQ-dux") (
+    lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
+      run env PATH=${setupPath} \
+        XDG_CONFIG_HOME=${lib.escapeShellArg config.xdg.configHome} \
+        XDG_STATE_HOME=${lib.escapeShellArg config.xdg.stateHome} \
+        ${pkgs.bash}/bin/bash ${../scripts/setup-dux-niri}
+    ''
+  );
 
   # Match LOQ's lock-before-sleep behavior on first launch. DMS owns the
   # writable settings file so preferences can be changed from its UI.

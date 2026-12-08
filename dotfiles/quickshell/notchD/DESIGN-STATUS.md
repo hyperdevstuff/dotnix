@@ -12,7 +12,6 @@ shell conforms to every Material 3 Expressive specification.
 |---|---|---|---|
 | Privacy indicators | Partial | Active PipeWire microphone/camera links, app names when available, niri cast state, header badges and Activity details. | No reliable receiving-app attribution for niri casts; direct V4L2 access is outside detection. Badges are in the expanded header, not the idle pill. |
 | Keep-awake | Implemented | Real Wayland idle inhibition; 15/30/60 minutes; remaining time and Stop in Activity; expiry and lock/hide cleanup. | Remaining time is not displayed in the collapsed pill. |
-| Agent usage | Missing adapters | Limits reads and validates an optional local `usage.json`, including stale/error states. | No Codex, Claude or OpenCode collector is installed. Provider quotas must come from supported data, not inferred token totals. |
 | Rich runner | Partial | Application launching, appearance/session actions, nested choices, prefix/substring ranking and basic subsequence fuzzy matching. | Calculator, unit conversions, emoji search, favorites, window search and file search. |
 | Application audio mixer | External fallback | Device volume, mic, default-device selection and a Mixer button opening pavucontrol. | Native per-application stream volume and output routing. |
 | Persistent notifications | Missing persistence | Native actionable notifications, bounded in-memory history, date grouping, expiry and global DND. | History across restarts, app grouping/filtering and per-app mute. |
@@ -21,7 +20,7 @@ shell conforms to every Material 3 Expressive specification.
 
 Evidence: `services/Privacy.qml`, `services/KeepAwake.qml`,
 `components/ActivitySurface.qml`, `components/HubHeader.qml`, `NotchD.qml`,
-`components/UsageSurface.qml`, `components/RunnerSurface.qml`,
+`components/RunnerSurface.qml`,
 `flyouts/AudioFlyout.qml`, `services/Notifications.qml`,
 `services/NotificationStore.qml`, `components/NotificationCenter.qml`,
 `../../bin/notchd-screenshot`, `services/Compositor.qml`

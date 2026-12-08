@@ -32,6 +32,13 @@ cursor {
 // Use fixed 144 Hz until a window requesting VRR is visible.
 output "eDP-1" {
     mode "1920x1080@144.001"
+    scale 1.20
+    variable-refresh-rate on-demand=true
+}
+
+// Hybrid mode exposes the internal panel through the Intel connector.
+output "eDP-2" {
+    mode "1920x1080@144.001"
     scale 1.15
     variable-refresh-rate on-demand=true
 }
@@ -46,11 +53,6 @@ layout {
         top -6
         bottom -6
     }
-
-    // Always keep an empty workspace above the first one. This is the "home"
-    // place (Mod+0) where the desktop widgets live. It occupies position 1,
-    // so the Mod+1..9 binds below target positions 2..10.
-    empty-workspace-above-first
 
     center-focused-column "always"
 
@@ -91,7 +93,7 @@ layout {
         place-within-column
         corner-radius 6
     }
- background-color "transparent"
+    background-color "transparent"
 }
 
 hotkey-overlay {
@@ -181,9 +183,9 @@ animations {
 }
 
 overview {
-  workspace-shadow {
-    off
-  }
+    workspace-shadow {
+        off
+    }
 }
 
 // Firefox picture-in-picture should float.
@@ -293,8 +295,8 @@ binds {
     Mod+Up    { focus-window-up; }
     Mod+Right { focus-column-right; }
     Mod+H     { focus-column-left; }
-    Mod+J     { focus-window-down; }
-    Mod+K     { focus-window-up; }
+    // Mod+J     { focus-window-down; }
+    // Mod+K     { focus-window-up; }
     Mod+L     { focus-column-right; }
 
     // Move windows within the layout.
@@ -330,12 +332,14 @@ binds {
     // Workspaces.
     Mod+Page_Down { focus-workspace-down; }
     Mod+Page_Up   { focus-workspace-up; }
-    Mod+U         { focus-workspace-down; }
-    Mod+I         { focus-workspace-up; }
+    Mod+U         { focus-workspace-up; }
+    Mod+I         { focus-workspace-down; }
+    Mod+K         { focus-workspace-up; }
+    Mod+J         { focus-workspace-down; }
     Mod+Ctrl+Page_Down { move-column-to-workspace-down; }
     Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
-    Mod+Ctrl+U         { move-column-to-workspace-down; }
-    Mod+Ctrl+I         { move-column-to-workspace-up; }
+    Mod+Ctrl+U         { move-column-to-workspace-up; }
+    Mod+Ctrl+I         { move-column-to-workspace-down; }
 
     Mod+Shift+Page_Down { move-workspace-down; }
     Mod+Shift+Page_Up   { move-workspace-up; }
@@ -357,30 +361,27 @@ binds {
     Mod+Shift+WheelScrollDown { focus-column-right; }
     Mod+Shift+WheelScrollUp   { focus-column-left; }
 
-    // Position 1 is the always-empty home workspace. Normal workspaces start
-    // at position 2, so Mod+1..9 still mean the first through ninth normal
-    // workspace. Mod+0 jumps to home; Mod+grave returns to the previous workspace.
-    Mod+0 { focus-workspace 1; }
-    Mod+1 { focus-workspace 2; }
-    Mod+2 { focus-workspace 3; }
-    Mod+3 { focus-workspace 4; }
-    Mod+4 { focus-workspace 5; }
-    Mod+5 { focus-workspace 6; }
-    Mod+6 { focus-workspace 7; }
-    Mod+7 { focus-workspace 8; }
-    Mod+8 { focus-workspace 9; }
-    Mod+9 { focus-workspace 10; }
+    // Jump directly to a column in the current workspace.
+    Mod+1 { focus-column 1; }
+    Mod+2 { focus-column 2; }
+    Mod+3 { focus-column 3; }
+    Mod+4 { focus-column 4; }
+    Mod+5 { focus-column 5; }
+    Mod+6 { focus-column 6; }
+    Mod+7 { focus-column 7; }
+    Mod+8 { focus-column 8; }
+    Mod+9 { focus-column 9; }
+    Mod+0 { focus-column 10; }
 
-    // Keep move-to-workspace on the same normal positions as the focus binds.
-    Mod+Ctrl+1 { move-column-to-workspace 2; }
-    Mod+Ctrl+2 { move-column-to-workspace 3; }
-    Mod+Ctrl+3 { move-column-to-workspace 4; }
-    Mod+Ctrl+4 { move-column-to-workspace 5; }
-    Mod+Ctrl+5 { move-column-to-workspace 6; }
-    Mod+Ctrl+6 { move-column-to-workspace 7; }
-    Mod+Ctrl+7 { move-column-to-workspace 8; }
-    Mod+Ctrl+8 { move-column-to-workspace 9; }
-    Mod+Ctrl+9 { move-column-to-workspace 10; }
+    Mod+Shift+1 { move-column-to-index 1; }
+    Mod+Shift+2 { move-column-to-index 2; }
+    Mod+Shift+3 { move-column-to-index 3; }
+    Mod+Shift+4 { move-column-to-index 4; }
+    Mod+Shift+5 { move-column-to-index 5; }
+    Mod+Shift+6 { move-column-to-index 6; }
+    Mod+Shift+7 { move-column-to-index 7; }
+    Mod+Shift+8 { move-column-to-index 8; }
+    Mod+Shift+9 { move-column-to-index 9; }
 
     // Column management.
     Mod+BracketLeft  { consume-or-expel-window-left; }
@@ -426,7 +427,8 @@ binds {
 
     // Mirror the focused output into a window; move it to the target screen
     // and fullscreen it with Mod+Shift+F. Needs wl-mirror + jq.
-    Mod+P repeat=false hotkey-overlay-title="Mirror focused output" { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
+    Mod+P repeat=false hotkey-overlay-title="Open Obsidian" { spawn "obsidian"; }
+    Mod+Alt+P repeat=false hotkey-overlay-title="Mirror focused output" { spawn-sh "wl-mirror $(niri msg --json focused-output | jq -r .name)"; }
 
     // Yazi in a fresh Kitty window. Quit moved off Mod+Shift+E to
     // Mod+Shift+Q to make room.

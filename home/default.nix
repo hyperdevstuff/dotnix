@@ -12,6 +12,7 @@
     ./agents.nix
     ./foot.nix
     ./udiskie.nix
+    ./game-record.nix
     ./kitty.nix
     ./shell.nix
     ./niri.nix
@@ -79,6 +80,11 @@
   };
 
   xdg.enable = true;
+
+  # XDG user directories were never generated, so XDG_PICTURES_DIR was unset
+  # and apps such as DMS fell back to $HOME for screenshots. Manage the file so
+  # ~/Pictures is discoverable and DMS writes to ~/Pictures/Screenshots.
+  xdg.userDirs.enable = true;
 
   # Let Lutris reuse the same GE-Proton build that Steam exposes.
   xdg.dataFile."lutris/runners/wine/${pkgs.proton-ge-bin.version}".source =
@@ -169,8 +175,6 @@
       "image/svg+xml" = [ "imv.desktop" ];
       "image/bmp" = [ "imv.desktop" ];
       "image/tiff" = [ "imv.desktop" ];
-      "x-scheme-handler/paper" = [ "paper-desktop.desktop" ];
-      "x-scheme-handler/paper-dev" = [ "paper-desktop.desktop" ];
       # Neovim is the default editor for text and source files.
       "text/plain" = [ "nvim.desktop" ];
       "text/markdown" = [ "nvim.desktop" ];
@@ -182,10 +186,6 @@
       "text/x-rust" = [ "nvim.desktop" ];
       "text/x-lua" = [ "nvim.desktop" ];
       "text/x-nix" = [ "nvim.desktop" ];
-    };
-    associations.added = {
-      "x-scheme-handler/paper" = [ "paper-desktop.desktop" ];
-      "x-scheme-handler/paper-dev" = [ "paper-desktop.desktop" ];
     };
   };
 
@@ -231,7 +231,6 @@
     imv
     zathura
     nixfmt
-    (pkgs.callPackage ../pkgs/paper-desktop.nix { })
     obsidian
     adwaita-icon-theme
     fsearch

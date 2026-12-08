@@ -134,12 +134,6 @@ Flickable {
                 onClicked: if (root.state)
                     root.state.openFlyout("settings")
             }
-            ActionButton {
-                label: "Agent limits"
-                symbol: "terminal"
-                onClicked: if (root.state)
-                    root.state.selectTab("Limits")
-            }
         }
     }
     component SettingCard: Rectangle {

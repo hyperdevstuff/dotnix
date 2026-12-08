@@ -21,11 +21,12 @@ Rectangle {
         }
         return ids;
     }
-    readonly property var displayAppIds: appIds.length > 0 ? appIds.slice(0, 3) : ["__fallback__"]
+    readonly property var displayAppIds: appIds.length > 0 ? appIds.slice(0, 2) : ["__fallback__"]
     readonly property string labelText: count === 0 ? "0 windows" : count === 1 ? "1 window" : count + " windows"
 
     implicitHeight: 30
-    implicitWidth: 126
+    // Narrow on purpose: it shares one 30px row with the tray strip.
+    implicitWidth: 88
     radius: 10
     color: mouseArea.containsMouse ? Theme.surfaceHover : Theme.surface
     border.width: root.activeFocus ? 1 : 0

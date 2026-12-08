@@ -19,6 +19,9 @@ Singleton {
     readonly property int morph:    Math.round(420 * mult)
     readonly property int shapeshift: Math.round(820 * mult)
     readonly property int glide:    Math.round(260 * mult)
+    // Overview backdrop frost. Slow enough to read as the desktop receding,
+    // quick enough that the workspace grid is never waiting on it.
+    readonly property int backdrop: Math.round(180 * mult)
     readonly property int easeStandard: Easing.OutCubic
     readonly property int easeMorph:    Easing.BezierSpline
     readonly property var morphCurve: [0.16, 1, 0.3, 1, 1, 1]

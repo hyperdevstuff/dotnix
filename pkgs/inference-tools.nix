@@ -40,6 +40,17 @@ let
       exec ${lib.optionalString (name != "codex") "${lib.getExe secrets} run ${name} "}"$executable" "$@"
     '';
 
+  # fx installs itself with curl, so keep its binary outside PATH and wrap it
+  # here. fx upgrade replaces the binary; the wrapper stays in place.
+  wrapFx = writeShellScriptBin "fx" ''
+    executable="$HOME/.local/opt/fx/fx"
+    if [[ ! -x "$executable" ]]; then
+      echo 'fx is missing. Install it with: curl -fsSL https://fx.sh/setup.sh | FX_INSTALL_DIR="$HOME/.local/opt/fx" bash' >&2
+      exit 127
+    fi
+    exec ${lib.getExe secrets} run fx "$executable" "$@"
+  '';
+
   update = writeShellScriptBin "agent-tools-update" ''
     set -euo pipefail
     export PATH=${lib.makeBinPath [ nodejs ]}:"$PATH"
@@ -58,6 +69,7 @@ symlinkJoin {
   paths = [
     secrets
     update
+    wrapFx
     age
     sops
   ]

@@ -20,7 +20,7 @@ in
 
   # Stable executable paths for shells and ADE provider settings.
   home.file =
-    lib.genAttrs' [ "agent-tools-update" "codex" "opencode" "omp" "pi" ] (
+    lib.genAttrs' [ "agent-tools-update" "codex" "fx" "opencode" "omp" "pi" ] (
       name: lib.nameValuePair ".local/bin/${name}" { source = "${inferenceTools}/bin/${name}"; }
     )
     // {

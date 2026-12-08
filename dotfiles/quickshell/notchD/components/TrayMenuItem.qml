@@ -15,6 +15,7 @@ MenuItem {
         color: "transparent"
         StateLayer {
             radius: 7
+            enabled: control.enabled
             hovered: control.highlighted
             pressed: control.down
             focused: control.activeFocus

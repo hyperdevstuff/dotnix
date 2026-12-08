@@ -46,10 +46,6 @@ Item {
         {
             name: "Appearance",
             icon: "palette"
-        },
-        {
-            name: "Limits",
-            icon: "storage"
         }
     ]
 

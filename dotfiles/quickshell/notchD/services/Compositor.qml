@@ -36,6 +36,7 @@ Singleton {
             onRead: (line) => root.handleEventLine(line)
         }
         onExited: {
+            root.overviewOpen = false;
             restartTimer.start();
         }
     }
@@ -157,21 +158,10 @@ Singleton {
         return null;
     }
 
-    // Position 1 is niri's always-empty workspace above the first one
-    // (layout.empty-workspace-above-first). notchD treats it as home.
-    readonly property bool homeFocused: {
-        const list = root.workspacesData || [];
-        for (let i = 0; i < list.length; i++) {
-            const w = list[i];
-            if (w && w.is_focused) return w.idx === 1;
-        }
-        return false;
-    }
-
     function workspaceLabel(w) {
         if (!w) return "";
         if (w.name) return String(w.name);
-        return (w.idx === 1) ? "home" : String(w.idx);
+        return String(w.idx);
     }
 
     function workspacesFor(output) {

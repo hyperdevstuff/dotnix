@@ -118,7 +118,10 @@ ShellRoot {
             if (step === 15) {
                 check(isFinite(notch.surfaceW) && notch.surfaceW <= 500, "bounded surface width");
                 check(isFinite(notch.surfaceH) && notch.surfaceH <= 240, "bounded surface height");
-                console.log(test.failed ? "POLISH_TESTS_FAILED" : "POLISH_TESTS_PASSED");
+                // Quickshell filters Qt's INFO category, so console.log never
+                // reaches stdout or the qslog. console.error does, and run.sh
+                // greps the marker from there.
+                console.error(test.failed ? "POLISH_TESTS_FAILED" : "POLISH_TESTS_PASSED");
                 Services.Media.selectedPlayer = null;
                 Mocks.Mpris.players.values = [];
                 Qt.quit();

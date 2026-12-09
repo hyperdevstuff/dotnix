@@ -39,7 +39,7 @@ output "eDP-1" {
 // Hybrid mode exposes the internal panel through the Intel connector.
 output "eDP-2" {
     mode "1920x1080@144.001"
-    scale 1.15
+    scale 1.20
     variable-refresh-rate on-demand=true
 }
 
@@ -54,7 +54,7 @@ layout {
         bottom -6
     }
 
-    center-focused-column "always"
+    center-focused-column "never"
 
     preset-column-widths {
         proportion 0.25

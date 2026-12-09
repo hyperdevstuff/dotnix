@@ -9,14 +9,14 @@
 let
   python = pkgs.python3.withPackages (p: [ p.pygobject3 ]);
 in
-{
+lib.mkIf osConfig.programs.niri.enable {
   home.packages = [
     (pkgs.writeShellApplication {
       name = "niri-window-launcher";
       runtimeInputs = [
         osConfig.programs.niri.package
         pkgs.fuzzel
-      ] ++ lib.optional osConfig.programs.mango.enable osConfig.programs.mango.package;
+      ];
       text = ''
         export GI_TYPELIB_PATH=${pkgs.glib}/lib/girepository-1.0''${GI_TYPELIB_PATH:+:$GI_TYPELIB_PATH}
         exec ${python}/bin/python3 ${../dotfiles/bin/niri-window-launcher.py}

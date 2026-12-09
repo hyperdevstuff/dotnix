@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Apply the session fix to the launcher while using the cached compositor.
@@ -9,6 +14,12 @@ let
         '${pkgs.dbus}/bin/dbus-update-activation-environment --systemd --all'
     chmod +x "$out/bin/niri-session"
   '';
+
+  sessionCommand =
+    if config.programs.niri.enable then
+      "${niriSession}/bin/niri-session"
+    else
+      lib.getExe' config.programs.umbriel.package "start-umbriel";
 
   # Load KDE's platform theme and Breeze alongside the cached Dolphin binary.
   kde = pkgs.kdePackages;
@@ -34,7 +45,7 @@ let
 in
 {
   programs.niri = {
-    enable = true;
+    enable = lib.mkDefault true;
 
     # Nautilus is only needed for the GNOME portal's file chooser.
     # We use the GTK portal instead, so skip the Nautilus closure.
@@ -66,14 +77,10 @@ in
     useTextGreeter = true;
 
     settings.default_session = {
-      command = "${pkgs.tuigreet}/bin/tuigreet --time --time-format '%I:%M %p' --greeting 'Welcome to nixos' --asterisks --remember --remember-user-session --cmd ${niriSession}/bin/niri-session";
+      command = "${pkgs.tuigreet}/bin/tuigreet --time --time-format '%I:%M %p' --greeting 'Welcome to nixos' --asterisks --remember --remember-user-session --cmd ${sessionCommand}";
       user = "greeter";
     };
   };
-
-  # niri's module enables the portal configuration, but its default backend
-  # list also names "gtk"; make sure that backend is actually installed.
-  xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
 
   security = {
     polkit.enable = true;
@@ -118,38 +125,39 @@ in
     ELECTRON_OZONE_PLATFORM_HINT = "auto";
   };
 
-  environment.systemPackages = with pkgs; [
-    # Launch JACK clients with pw-jack to load the PipeWire JACK libraries.
-    config.services.pipewire.package.jack
-    # Resolve niri-session to the same launcher from the greeter and the profile.
-    (lib.hiPrio niriSession)
-    # Niri starts xwayland-satellite automatically when an X11 client needs it.
-    xwayland-satellite
-    foot
-    kitty
-    ghostty
-    dolphin
-    # Supplies the MTP KIO worker and, crucially, the org.kde.kmtpd5 D-Bus
-    # service file. The session bus only activates it if that service file is
-    # in the system profile, so without this Dolphin silently drops mtp:/.
-    # Dolphin already links this exact kio-extras store path, so the closure
-    # does not grow.
-    kde.kio-extras
-    swaylock
-    wl-clipboard
-    cliphist
-    grim
-    slurp
-    swappy
-    wl-mirror
-    brightnessctl
-    overskride
-    playerctl
-    pavucontrol
-    networkmanagerapplet
-    libnotify
-    xdg-utils
-    adwaita-icon-theme
-    papirus-icon-theme
-  ];
+  environment.systemPackages =
+    with pkgs;
+    [
+      # Launch JACK clients with pw-jack to load the PipeWire JACK libraries.
+      config.services.pipewire.package.jack
+      foot
+      kitty
+      ghostty
+      swaylock
+      wl-clipboard
+      cliphist
+      grim
+      slurp
+      swappy
+      wl-mirror
+      brightnessctl
+      overskride
+      playerctl
+      pavucontrol
+      networkmanagerapplet
+      libnotify
+      xdg-utils
+      adwaita-icon-theme
+      papirus-icon-theme
+    ]
+    ++ lib.optionals config.programs.niri.enable [
+      # Resolve niri-session to the same launcher from the greeter and the profile.
+      (lib.hiPrio niriSession)
+      xwayland-satellite
+    ]
+    ++ lib.optionals (config.programs.niri.enable && !config.programs.dux-shell.enable) [
+      dolphin
+      # Link the MTP KIO worker and its org.kde.kmtpd5 D-Bus service.
+      kde.kio-extras
+    ];
 }

@@ -11,6 +11,18 @@ NixOS + Home Manager configuration for `hyper`, built around:
 - **PipeWire + WirePlumber**, **native Quickshell notifications**, **awww**, **native Quickshell lock**
 - **MPD + rmpc** for the music library, **Yazi** for files
 
+## LOQ profiles
+
+- `LOQ` runs Niri and notchD.
+- `LOQ-dux` runs Niri and Dux Shell. Dux Files handles folders and file
+  dialogs, Dux Search indexes files during the session, and dgop feeds the
+  shell's system monitor.
+- `LOQ-noctalia` runs Umbriel 1.0.0 and Noctalia Shell, with Luciole for
+  folders and file dialogs.
+
+All three use greetd with tuigreet and the same pinned CachyOS LTS kernel
+with its matching NVIDIA driver.
+
 ## Layout
 
 ```text
@@ -365,18 +377,14 @@ nixos-rebuild build --flake ~/dotnix#LOQ
   `false` to use the proprietary kernel modules instead. Modesetting is on, and
   the Niri-recommended VRAM application profile is installed under
   `/etc/nvidia/nvidia-application-profiles-rc.d/`.
-- NVIDIA power management is enabled. All LOQ profiles default to `deep`
-  (ACPI S3). Suspend and wake have been tested with Hex running on `LOQ-dux`.
-  Set `dotnix.memSleepDefault = "s2idle";` in a host module to override the
-  default for that profile.
-- Both Noctalia profiles enable PRIME render offload
-  in BIOS Hybrid mode. Use `nvidia-offload` for apps you want to render on
-  the RTX. Hex can select a Vulkan device on its own.
-- During the CachyOS trial, all LOQ profiles share the pinned Chaotic Nyx
-  CachyOS LTS kernel and matched NVIDIA package in `hosts/LOQ/cachyos.nix`. To
-  return the shared profiles to stock Nixpkgs packages, remove the
-  `./cachyos.nix` import from `hosts/LOQ/default.nix`. The
-  `LOQ-noctalia-cachyos` profile also imports the module directly.
+- All LOQ profiles select `deep` (ACPI S3) at boot and before systemd
+  suspends. In `cat /sys/power/mem_sleep`, brackets mark the active mode.
+  Set `dotnix.memSleepDefault = "s2idle";` in a host module to select
+  s2idle for that profile.
+- PRIME render offload is available in BIOS Hybrid mode. Use
+  `nvidia-offload` for apps you want to render on the RTX.
+- The shared kernel and NVIDIA package come from Chaotic Nyx and are
+  configured in `hosts/LOQ/cachyos.nix`.
   If the running generation has yet to enable the signed cache, pass it
   explicitly on the first CachyOS build:
 

@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  osConfig,
   pkgs,
   ...
 }:
@@ -14,8 +15,22 @@ let
   '';
 in
 {
-  xdg.configFile."niri/dotnix.kdl".source = ../dotfiles/niri/config.kdl;
-  xdg.configFile."niri/shell.kdl".source = ../dotfiles/niri/noctalia.kdl;
+  xdg.mimeApps.defaultApplications."inode/directory" = [ "dev.noctalia.luciole.desktop" ];
+
+  xdg.configFile."umbriel/config.toml".text = ''
+    [include]
+    files = ["${osConfig.programs.umbriel.package}/share/umbriel/config.toml"]
+
+    [keybinds]
+    "Mod+E" = "spawn luciole"
+    "Mod+D" = "spawn noctalia msg panel-toggle launcher"
+    "Mod+N" = "spawn noctalia msg panel-toggle control-center"
+    "Mod+V" = "spawn noctalia msg panel-toggle clipboard"
+    "Mod+Shift+W" = "spawn noctalia msg panel-toggle wallpaper"
+    "Mod+Shift+S" = "spawn noctalia msg screenshot-annotate"
+    "Mod+Alt+L" = "spawn noctalia msg session lock"
+    "Alt+Space" = { action = "spawn hex dictation toggle", repeat = false }
+  '';
 
   # Seed a writable config so Noctalia can save changes from its Settings UI.
   home.activation.noctaliaSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

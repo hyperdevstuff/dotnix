@@ -19,8 +19,6 @@
     ./matugen.nix
     ./nvim.nix
     ./dev.nix
-    ./dolphin.nix
-    ./dux-files.nix
     # Disabled on the fresh install: MPD points at /mnt/library, which is
     # not mounted (the NTFS data disk is not attached). Re-enable together
     # with the mount in hosts/LOQ/default.nix.
@@ -159,7 +157,6 @@
       "text/html" = [ "helium.desktop" ];
       "application/xhtml+xml" = [ "helium.desktop" ];
       "application/xhtml_xml" = [ "helium.desktop" ];
-      "inode/directory" = [ "org.kde.dolphin.desktop" ];
       "application/vnd.appimage" = [ "appimage-run-local.desktop" ];
       "x-scheme-handler/http" = [ "helium.desktop" ];
       "x-scheme-handler/https" = [ "helium.desktop" ];
@@ -217,8 +214,7 @@
   };
 
   home.packages = with pkgs; [
-    amberol
-    kopuz
+    harmonoid
     obs-studio
     wl-screenrec
     appimage-run

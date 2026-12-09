@@ -15,7 +15,7 @@ in
       "deep"
     ];
     default = "deep";
-    description = "Default suspend mode passed to the kernel at boot.";
+    description = "Memory sleep mode used at boot and for systemd suspend.";
   };
 
   config = {
@@ -71,6 +71,13 @@ in
     ];
 
     boot.kernelParams = [ "mem_sleep_default=${config.dotnix.memSleepDefault}" ];
+
+    # Ask systemd to select the same memory sleep mode before writing to
+    # /sys/power/state. Using only mem also prevents a fallback to freeze.
+    systemd.sleep.settings.Sleep = {
+      MemorySleepMode = config.dotnix.memSleepDefault;
+      SuspendState = "mem";
+    };
 
     # Niri wiki: stop the driver hoarding VRAM in Wayland compositors.
     # https://github.com/YaLTeR/niri/wiki/Nvidia#high-vram-usage-fix

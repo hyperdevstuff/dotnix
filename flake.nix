@@ -3,8 +3,6 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Update Mango independently of the shared system package set.
-    nixpkgs-mango.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     home-manager = {
       url = "github:nix-community/home-manager/master";
@@ -24,6 +22,10 @@
 
     # Keep the kernel and driver on the exact revision published by Nyx CI.
     nyx.url = "github:chaotic-cx/nyx/631a9a9088e79b6bce4a5f30b683a6fd30ba8bd0";
+
+    # Keep the upstream nixpkgs pins so the release packages can use Noctalia's cache.
+    umbriel.url = "github:noctalia-dev/umbriel/v1.0.0";
+    luciole.url = "github:noctalia-dev/luciole/v1.0.0";
 
     zen-browser = {
       url = "github:0xc000022070/zen-browser-flake";
@@ -73,11 +75,7 @@
     {
       nixosConfigurations.LOQ = mkHost "LOQ" ./hosts/LOQ ./home/notchd.nix;
       nixosConfigurations.LOQ-dux = mkHost "LOQ-dux" ./hosts/LOQ-dux ./home/dux.nix;
-      nixosConfigurations.LOQ-dux-mango = mkHost "LOQ-dux-mango" ./hosts/LOQ-dux-mango ./home/dux.nix;
       nixosConfigurations.LOQ-noctalia = mkHost "LOQ-noctalia" ./hosts/LOQ-noctalia ./home/noctalia.nix;
-      nixosConfigurations.LOQ-noctalia-cachyos =
-        mkHost "LOQ-noctalia-cachyos" ./hosts/LOQ-noctalia-cachyos
-          ./home/noctalia.nix;
 
       # Local packages, exposed so `nix build .#<name>` works. The same set is
       # importable as `nix build -f pkgs <name>`, which is also how

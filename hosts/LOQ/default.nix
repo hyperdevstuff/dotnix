@@ -1,6 +1,4 @@
 {
-  config,
-  lib,
   pkgs,
   username,
   ...
@@ -21,10 +19,6 @@
 
   networking.hostName = "LOQ";
 
-  # Keep notchD's Niri layout separate from Dux's writable config.
-  systemd.user.services.niri.environment.NIRI_CONFIG = lib.mkIf (
-    config.programs.niri.enable && !config.programs.dux-shell.enable
-  ) "${config.home-manager.users.${username}.xdg.configHome}/niri/dotnix.kdl";
   networking.hosts."0.0.0.0" = [ "ingest.t3.codes" ];
 
   # Parallel source builds can fill RAM and swap, causing earlyoom to

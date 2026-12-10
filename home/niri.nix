@@ -23,7 +23,7 @@ lib.mkIf osConfig.programs.niri.enable {
       '';
     })
   ];
-  # Both dotnix.kdl and the writable Dux config load this fragment.
+  # Every profile's niri config loads this fragment.
   xdg.configFile."niri/dotnix-window-launcher.kdl".text = ''
     // Gamescope gives Lutris games a consistent ID without matching the library.
     window-rule {

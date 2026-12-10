@@ -68,32 +68,6 @@ layout {
     // Open every app full-width. Columns can still be resized/cycled with
     // the presets above; this only changes what new windows start at.
     default-column-width { proportion 1.0; }
-
-    // Minimal look: no focus glow, one hairline border around every window.
-    // The desktop shell supplies its palette. Width and shadows stay here.
-    focus-ring {
-        off
-    }
-
-    border {
-      off
-    }
-
-    shadow {
-        on
-        softness 16
-        spread 0
-        offset x=0 y=3
-        color "#00000044"
-    }
-
-    // Show tabs only when a column stacks more than one window.
-    tab-indicator {
-        hide-when-single-tab
-        place-within-column
-        corner-radius 6
-    }
-    background-color "transparent"
 }
 
 hotkey-overlay {
@@ -245,13 +219,8 @@ window-rule {
     block-out-from "screencast"
 }
 
-// Rounded windows that match the hairline border and shadow. This is the
-// classic niri setup: niri rounds the border/shadow, then clips the window
-// (and its client-side shadows) to the same geometry.
-window-rule {
-    geometry-corner-radius 10
-    clip-to-geometry true
-}
+// Rounded windows are defined by the shell fragment: notchD uses niri's
+// border/shadow, Dux Shell supplies its own window rules.
 
 binds {
     Mod+Shift+Slash { show-hotkey-overlay; }
@@ -446,5 +415,9 @@ debug {
     honor-xdg-activation-with-invalid-serial
 }
 
-include "shell.kdl"
 include optional=true "dotnix-window-launcher.kdl"
+
+// Shell fragment, included last so the shell's binds and settings win over the
+// base above. notchD installs dotfiles/niri/notchd.kdl here; Dux installs
+// dotfiles/niri/dux.kdl, which pulls in the writable dms/ fragments.
+include optional=true "shell.kdl"

@@ -29,6 +29,10 @@
   programs = {
     dconf.enable = true;
     fish.enable = true;
+    nh = {
+      enable = true;
+      flake = "/home/hyper/dotnix";
+    };
     nix-ld.enable = true;
     nix-ld.libraries = with pkgs; [
       libxcb
@@ -76,6 +80,7 @@
     lsof
     nix-output-monitor
     nix-tree
+    mcp-nixos
   ];
 
   environment.variables = {
@@ -112,7 +117,7 @@
       enable = true;
       extraArgs = [
         "--avoid"
-        "^(niri|quickshell|[.]quickshell-wra|noctalia|[.]noctalia-wrapp|dms|[.]dms-wrapped|nix-daemon)$"
+        "^(niri|umbriel|quickshell|[.]quickshell-wra|noctalia|[.]noctalia-wrapp|dms|[.]dms-wrapped|nix-daemon)$"
       ];
     };
   };

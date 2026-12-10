@@ -3,10 +3,40 @@
 // home/matugen.nix guarantees it exists before niri starts.
 include "/home/hyper/.config/niri/generated/colors.kdl"
 
-// Also override opaque workspace colors from palettes generated before this
-// setting was removed from the template.
+// Window decorations for notchD's minimal look. The shell owns the palette;
+// geometry, border and shadow live here, so the shared config stays
+// shell-neutral and Dux Shell's own layout settings apply on LOQ-dux.
 layout {
     background-color "transparent"
+
+    focus-ring {
+        off
+    }
+
+    border {
+        off
+    }
+
+    shadow {
+        on
+        softness 16
+        spread 0
+        offset x=0 y=3
+        color "#00000044"
+    }
+
+    // Show tabs only when a column stacks more than one window.
+    tab-indicator {
+        hide-when-single-tab
+        place-within-column
+        corner-radius 6
+    }
+}
+
+// Rounded windows that match the hairline border and shadow.
+window-rule {
+    geometry-corner-radius 10
+    clip-to-geometry true
 }
 
 // Wallpaper-first theming: wp-boot starts awww-daemon and applies a random

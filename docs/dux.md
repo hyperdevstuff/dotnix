@@ -43,13 +43,15 @@ nixpkgs package. That version builds from source the first time.
 the LOQ hostname, hardware, storage, NVIDIA, greetd, portals, PipeWire,
 gaming setup, and Home Manager apps.
 
-`LOQ` loads the dotnix niri config from `~/.config/niri/dotnix.kdl` and
-starts notchD, cliphist, swayidle, and awww. `LOQ-dux` starts the pinned
-Nixpkgs Dux Shell as a user service and lets DMS edit
-`~/.config/niri/config.kdl` and its `dms/` fragments. Home Manager seeds
-the stock DMS config once. Migration backs up the previous config and
-shell fragment under `~/.local/state/dotnix/niri-backups/` and carries
-over the output settings and any existing DMS fragments with content.
+Both profiles load the same tracked niri config, `~/.config/niri/config.kdl`
+(a Home Manager link to `dotfiles/niri/config.kdl`). `LOQ` starts notchD,
+cliphist, swayidle, and awww, and the config picks up `shell.kdl`.
+`LOQ-dux` starts the pinned Nixpkgs Dux Shell as a user service; the config
+picks up the writable `dms/` fragments instead. DMS writes only those
+fragments, so its settings UI edits binds, layout, input, outputs, colors,
+and window rules without ever touching the tracked config or its store
+link. `scripts/setup-dux-niri` runs `dms setup` once in a throwaway HOME and
+copies out the stock fragments that are missing.
 
 Use `Mod+Space` for the launcher, `Mod+V` for clipboard history, and
 `Mod+Shift+Slash` for the DMS shortcut editor. DMS settings can apply
@@ -67,8 +69,7 @@ wallpaper picker to use the existing wallpaper library.
 ## 3. Boot and return
 
 Review the dry build before updating the boot menu. Register LOQ first
-to have a fallback that uses `dotnix.kdl`, then register LOQ-dux as the
-boot default.
+to have a fallback, then register LOQ-dux as the boot default.
 
 ```bash
 nixos-rebuild dry-build --flake ~/dotnix#LOQ-dux
@@ -77,10 +78,9 @@ sudo nixos-rebuild boot --flake ~/dotnix#LOQ-dux
 ```
 
 Reboot into the `LOQ-dux` generation. Choose the updated LOQ entry in
-systemd-boot to return to notchD. Updated generations share a home
-directory and keep both niri configs. Before booting a generation from
-before this change, move the writable `~/.config/niri/config.kdl` to a
-backup name so that generation's Home Manager can install its link there.
+systemd-boot to return to notchD. Both generations install the same
+tracked `config.kdl`, so switching back and forth no longer rewrites the
+niri config.
 
 ## 4. What is worth learning from DMS
 
@@ -100,7 +100,8 @@ whole shell:
   could assert that notchD, awww, matugen, and the PAM service are healthy.
 - **Niri integration as files**: `dms setup` deploys small `include`-able KDL
   fragments (`binds`, `colors`, `layout`, `windowrules`) instead of owning the
-  whole config. That is a cleaner pattern than generating `config.kdl`.
+  whole config. dotnix now uses the same split: a tracked `config.kdl` plus a
+  per-shell fragment and DMS's writable `dms/*.kdl` files.
 - **Theming pipeline**: matugen → per-app templates → compositor colors is the
   same idea as `wp`; DMS's template layout and `dank16` are worth copying.
 - **Bar as a data-driven layout**: bars/docks/islands are configurable

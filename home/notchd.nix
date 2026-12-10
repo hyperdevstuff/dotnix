@@ -13,7 +13,7 @@
   ];
 
   xdg.mimeApps.defaultApplications."inode/directory" = [ "org.kde.dolphin.desktop" ];
-  xdg.configFile."niri/dotnix.kdl".source = ../dotfiles/niri/config.kdl;
+  xdg.configFile."niri/config.kdl".source = ../dotfiles/niri/config.kdl;
   xdg.configFile."niri/shell.kdl".source = ../dotfiles/niri/notchd.kdl;
   home.packages = [ pkgs.awww ];
 

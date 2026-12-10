@@ -12,23 +12,25 @@ let
     osConfig.programs.dux-shell.package
     osConfig.programs.niri.package
     pkgs.coreutils
-    pkgs.diffutils
-    pkgs.gnugrep
-    pkgs.gnused
   ];
   defaults = pkgs.writeText "dux-settings.json" (
     builtins.toJSON {
       lockBeforeSuspend = true;
+      blurWallpaperOnOverview = true;
     }
   );
 in
 {
-  # Save and replace the old link before Home Manager removes it. Future
-  # activations leave DMS's writable files alone.
+  # Same tracked niri config as the LOQ profile; Dux's shell fragment pulls in
+  # the writable dms/ fragments instead of notchD's shell.kdl.
+  xdg.configFile."niri/config.kdl".source = ../dotfiles/niri/config.kdl;
+  xdg.configFile."niri/shell.kdl".source = ../dotfiles/niri/dux.kdl;
+
+  # DMS owns the dms/*.kdl fragments and rewrites them from its UI. Deploy the
+  # stock set once; later activations leave the writable files alone.
   home.activation.duxNiri = lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ] ''
     run env PATH=${setupPath} \
       XDG_CONFIG_HOME=${lib.escapeShellArg config.xdg.configHome} \
-      XDG_STATE_HOME=${lib.escapeShellArg config.xdg.stateHome} \
       ${pkgs.bash}/bin/bash ${../scripts/setup-dux-niri}
   '';
 

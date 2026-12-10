@@ -91,6 +91,13 @@ in
             };
             profile = "Limit Free Buffer Pool On Wayland Compositors";
           }
+          {
+            pattern = {
+              feature = "procname";
+              matches = "umbriel";
+            };
+            profile = "Limit Free Buffer Pool On Wayland Compositors";
+          }
         ];
         profiles = [
           {

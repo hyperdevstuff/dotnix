@@ -1,41 +1,44 @@
 {
   config,
   lib,
-  osConfig,
   pkgs,
   ...
 }:
 
 let
-  settingsFile = lib.escapeShellArg "${config.xdg.configHome}/noctalia/config.toml";
-  defaults = pkgs.writeText "noctalia-config.toml" ''
-    [shell]
-    polkit_agent = true
-    launch_apps_as_systemd_services = true
-  '';
+  settingsFile = "${config.xdg.stateHome}/noctalia/settings.toml";
+  python = pkgs.python3.withPackages (p: [ p.tomlkit ]);
 in
 {
   xdg.mimeApps.defaultApplications."inode/directory" = [ "dev.noctalia.luciole.desktop" ];
 
-  xdg.configFile."umbriel/config.toml".text = ''
-    [include]
-    files = ["${osConfig.programs.umbriel.package}/share/umbriel/config.toml"]
+  # The compositor config lives in the repository like dotfiles/niri/config.kdl.
+  # Noctalia's generated noctalia.toml include is written next to the symlink.
+  xdg.configFile."umbriel/config.toml".source = ../dotfiles/umbriel/config.toml;
 
-    [keybinds]
-    "Mod+E" = "spawn luciole"
-    "Mod+D" = "spawn noctalia msg panel-toggle launcher"
-    "Mod+N" = "spawn noctalia msg panel-toggle control-center"
-    "Mod+V" = "spawn noctalia msg panel-toggle clipboard"
-    "Mod+Shift+W" = "spawn noctalia msg panel-toggle wallpaper"
-    "Mod+Shift+S" = "spawn noctalia msg screenshot-annotate"
-    "Mod+Alt+L" = "spawn noctalia msg session lock"
-    "Alt+Space" = { action = "spawn hex dictation toggle", repeat = false }
+  # Noctalia overlays its writable settings.toml on these defaults.
+  xdg.configFile."noctalia/dotnix.toml".text = ''
+    [shell]
+    polkit_agent = true
+    launch_apps_as_systemd_services = true
+    umbriel_overview_type_to_launch_enabled = true
+    umbriel_overview_close_on_launch_enabled = true
+
+    [wallpaper]
+    directory = ${builtins.toJSON "${config.xdg.userDirs.pictures}/walls"}
+
+    [backdrop]
+    enabled = true
+
+    [theme]
+    source = "wallpaper"
+
+    [theme.templates]
+    builtin_ids = ["umbriel", "luciole"]
   '';
 
-  # Seed a writable config so Noctalia can save changes from its Settings UI.
+  # Migrate saved template choices from the old Niri/Noctalia profile.
   home.activation.noctaliaSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    if [[ ! -e ${settingsFile} && ! -L ${settingsFile} ]]; then
-      run install -Dm600 ${defaults} ${settingsFile}
-    fi
+    run ${python}/bin/python3 ${../scripts/migrate-noctalia-settings.py} ${lib.escapeShellArg settingsFile}
   '';
 }

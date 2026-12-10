@@ -117,7 +117,7 @@ and resets when the shell restarts. Transient notifications are popup-only.
 
 ## Keybindings
 
-Defined in `dotfiles/niri/config.kdl`:
+Defined in `dotfiles/niri/notchd.kdl` (installed as `shell.kdl`):
 
 | Binding | Action |
 |---|---|

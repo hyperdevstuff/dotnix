@@ -1,0 +1,25 @@
+// dotnix - Dux Shell (DMS) fragment for niri
+//
+// Installed as ~/.config/niri/shell.kdl, the same slot notchD uses on the LOQ
+// profile, so dotfiles/niri/config.kdl stays identical on both niri profiles.
+//
+// DMS writes the dms/*.kdl files from its settings UI. scripts/setup-dux-niri
+// deploys the stock set once and then leaves them writable; they are included
+// last, so DMS's binds and settings win over the base config.
+
+// Hot corner, DMS's default. It has no fragment for gestures.
+gestures {
+    hot-corners {
+        top-left
+    }
+}
+
+include optional=true "dms/colors.kdl"
+include optional=true "dms/layout.kdl"
+include optional=true "dms/alttab.kdl"
+include optional=true "dms/binds.kdl"
+include optional=true "dms/outputs.kdl"
+include optional=true "dms/cursor.kdl"
+include optional=true "dms/input.kdl"
+include optional=true "dms/windowrules.kdl"
+include optional=true "dms/wpblur.kdl"

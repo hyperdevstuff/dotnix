@@ -1,4 +1,9 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   system = pkgs.stdenv.hostPlatform.system;
@@ -9,6 +14,8 @@ in
   imports = [ ../LOQ ];
 
   system.nixos.tags = [ "LOQ-noctalia" ];
+  # Umbriel replaces niri here; its compositor config is
+  # dotfiles/umbriel/config.toml, linked by home/noctalia.nix.
   programs.niri.enable = false;
   programs.umbriel = {
     enable = true;
@@ -21,11 +28,27 @@ in
     systemd.enable = true;
   };
 
+  # Noctalia loads libheif with dlopen when it encounters an AVIF wallpaper.
+  systemd.user.services.noctalia.environment.LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.libheif ];
+
   services.displayManager.defaultSession = "umbriel";
+  services.gnome.gnome-keyring.enable = true;
   hardware.nvidia.powerManagement.finegrained = true;
 
-  # Umbriel's portal configuration prefers Luciole's chooser with GTK fallback.
-  xdg.portal.extraPortals = [ luciole ];
+  xdg.portal = {
+    extraPortals = [ luciole ];
+    config.umbriel = {
+      default = [
+        "umbriel"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.FileChooser" = [
+        "luciole"
+        "gtk"
+      ];
+      "org.freedesktop.impl.portal.Secret" = "gnome-keyring";
+    };
+  };
 
   nix.settings = {
     extra-substituters = [ "https://noctalia.cachix.org" ];

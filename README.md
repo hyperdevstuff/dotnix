@@ -21,7 +21,9 @@ NixOS + Home Manager configuration for `hyper`, built around:
   folders and file dialogs.
 
 All three use greetd with tuigreet and the same pinned CachyOS LTS kernel
-with its matching NVIDIA driver.
+with its matching NVIDIA driver. Both niri profiles load the same tracked
+`dotfiles/niri/config.kdl`; the shell contributes optional fragments
+(`shell.kdl` for notchD, `dms/*.kdl` for Dux Shell).
 
 ## Layout
 
@@ -55,7 +57,10 @@ with its matching NVIDIA driver.
     ├── bin/                           # clipmenu, music-shuffle, helpers
     ├── music/ignore                   # score/soundtrack exclusions
     ├── rmpc/config.ron
-    ├── niri/config.kdl
+    ├── niri/config.kdl                # shared niri config (all niri profiles)
+    ├── niri/notchd.kdl                # notchD fragment, installed as shell.kdl
+    ├── niri/dux.kdl                   # Dux Shell fragment, installed as shell.kdl
+    ├── umbriel/config.toml            # Umbriel compositor config
     ├── kde/                           # Dolphin rc, kdeglobals, Dotnix palette
     └── quickshell/
         ├── shell.qml                  # fallback bar
@@ -397,6 +402,16 @@ nixos-rebuild build --flake ~/dotnix#LOQ
 
   Use `dry-build` in place of `boot` to inspect the plan. The CachyOS kernel
   and NVIDIA driver should be listed as downloads before the first build.
+- To check the first Noctalia build from another profile, let the root rebuild
+  use the signed Cachix cache declared in the flake:
+
+  ```sh
+  sudo nixos-rebuild dry-build --flake .#LOQ-noctalia --accept-flake-config \
+    --option narinfo-cache-negative-ttl 0
+  ```
+
+  Check that Umbriel, its portal, and Luciole are listed as downloads or are
+  already in the store before running the rebuild with the same flags.
 - **Home Manager backups:** existing dotfiles are renamed with a `.backup`
   suffix (`home-manager.backupFileExtension`).
 - **OpenCode mouse scrolling:** `~/.config/opencode/cli.json` enables terminal

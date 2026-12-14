@@ -22,6 +22,22 @@ files = ["noctalia.toml"]
 # niri's "hotkey-overlay { skip-at-startup }".
 show_cheatsheet = false
 
+# Both top corners rest-open the workspace overview, like DMS's hot corner.
+[hot_corners.top_left]
+enabled = true
+delay_ms = 0
+action = "overview-open"
+
+[hot_corners.top_right]
+enabled = true
+delay_ms = 0
+action = "overview-open"
+
+[hot_corners.bottom_left]
+enabled = true
+delay_ms = 0
+action = "overview-open spread"
+
 # ==============================================================================
 # Input
 
@@ -77,6 +93,10 @@ right = -6
 top = -6
 bottom = -6
 
+[layout.tabs]
+# Middle-click a tab slot to close that window.
+middle_click_closes = true
+
 # ==============================================================================
 # Appearance
 
@@ -109,6 +129,16 @@ corner_radius = 6
 # Workspace cards in the overview stay flat, like niri's workspace-shadow off.
 [colors.overview]
 workspace_background = "#00000000"
+
+# ==============================================================================
+# Overview
+
+[overview]
+# Blur the desktop behind the workspace cards, the way notchD's backdrop and
+# DMS's blurWallpaperOnOverview do. Uses the [appearance.blur] radius.
+background_blur = true
+workspace_wallpaper = false
+zoom = 0.5
 
 # ==============================================================================
 # Motion
@@ -146,6 +176,17 @@ workspace_curve = "spring:0.9,550"
 curve = "spring:1,800"
 
 # ==============================================================================
+# Scratchpads
+#
+# One named pad so Mod+Alt+Space drops a kitty terminal over the workspace.
+# Naming a pad removes the implicit "default", so the binds name it too.
+
+[[scratchpad]]
+name = "terminal"
+spawn_when_empty = "foot --app-id=scratchpad-terminal"
+hide_when_empty = true
+
+# ==============================================================================
 # Window rules
 #
 # Rules combine in order; later values win. Umbriel applies the global
@@ -155,6 +196,15 @@ curve = "spring:1,800"
 # Blur windows over the cached wallpaper blur (the packaged config does this).
 [[window_rule]]
 blur = true
+
+# Scratchpad terminal: a small named foot dropdown, top-center of the pad.
+[[window_rule]]
+match.app_id = "^scratchpad-terminal$"
+default_scratchpad = "terminal"
+default_focused = true
+default_floating = true
+default_floating_size = { width = 0.42, height = 0.34 }
+default_position = { x = 0, y = 10, anchor = "top" }
 
 # Noctalia's own windows: the settings window, share picker and shortcuts
 # overlay are regular toplevels and must float.
@@ -242,21 +292,23 @@ blur_popups = true
 [keybinds]
 
 # --- Shell and session ---
-"Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
-"Mod+D" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+# "Mod" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Mod+Space" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
-"Mod+N" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
+"Mod+A" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
 "Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
-"Mod+Shift+W" = { action = "spawn noctalia msg panel-toggle wallpaper", repeat = false }
+"Mod+W" = { action = "spawn noctalia msg panel-toggle wallpaper", repeat = false }
 "Mod+Alt+L" = { action = "spawn noctalia msg session lock", repeat = false, allow_when_locked = true }
 "Mod+Shift+Q" = { action = "session-quit", repeat = false }
 "Ctrl+Alt+Delete" = { action = "session-quit", repeat = false }
+"Mod+Comma" = { action = "spawn noctalia msg settings-toggle", repeat = false }
+"Mod+X" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
+"Mod+Period" = { action = "spawn noctalia msg panel-toggle launcher /emo", repeat = false }
 "Mod+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 
 # --- Launch applications ---
-"Mod+Return" = { action = "spawn foot", repeat = false }
-"Mod+T" = { action = "spawn foot", repeat = false }
+"Mod+Return" = { action = "spawn kitty --single-instance", repeat = false }
+"Mod+T" = { action = "spawn kitty --single-instance", repeat = false }
 "Mod+Q" = { action = "spawn kitty --single-instance", repeat = false }
 "Mod+B" = { action = "spawn helium", repeat = false }
 "Mod+E" = { action = "spawn luciole", repeat = false }
@@ -265,17 +317,9 @@ blur_popups = true
 "Mod+P" = { action = "spawn obsidian", repeat = false }
 "Mod+Alt+A" = { action = "spawn pavucontrol", repeat = false }
 "Mod+Alt+Shift+N" = { action = "spawn nm-connection-editor", repeat = false }
-"Mod+Alt+Space" = { action = "scratchpad-toggle", repeat = false }
-"Mod+Shift+Space" = { action = "window-move-to-scratchpad", repeat = false }
-"Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }
-
-# --- Hex dictation ---
-# Umbriel exposes no GlobalShortcuts portal, so bind Hex's own control commands.
-# Toggle mode means one press starts, the next stops and transcribes.
-"Alt+Space" = { action = "spawn hex dictation toggle", repeat = false }
-"Ctrl+Alt+V" = { action = "spawn hex paste-last", repeat = false }
-"Ctrl+Alt+C" = { action = "spawn /home/hyper/.local/bin/hexclip", repeat = false }
-"Mod+Alt+X" = { action = "spawn hex dictation cancel", repeat = false }
+"Mod+Alt+Space" = { action = "scratchpad-toggle terminal", repeat = false }
+"Mod+Shift+Space" = { action = "window-move-to-scratchpad terminal", repeat = false }
+"Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad terminal", repeat = false }
 
 # --- Screenshots ---
 "Print" = { action = "spawn noctalia msg screenshot-region", repeat = false }
@@ -286,10 +330,13 @@ blur_popups = true
 
 # --- Overview and windows ---
 "Mod+O" = { action = "overview-toggle", repeat = false }
+"Mod+Shift+O" = { action = "overview-toggle spread", repeat = false }
+"Mod+Shift+P" = { action = "window-toggle-pinned", repeat = false }
+"Mod+Ctrl+T" = { action = "column-toggle-tabbed", repeat = false }
 "Mod+C" = { action = "window-close", repeat = false }
 "Alt+F4" = { action = "window-close", repeat = false }
 "Mod+G" = { action = "window-focus-last", repeat = false }
-"Mod+Tab" = { action = "window-focus-last", repeat = false }
+"Alt+Tab" = { action = "window-focus-last", repeat = false }
 "Mod+grave" = { action = "workspace-focus-last", repeat = false }
 
 # --- Focus ---
@@ -385,8 +432,8 @@ blur_popups = true
 # --- Column management ---
 "Mod+BracketLeft" = "window-consume-or-expel-left"
 "Mod+BracketRight" = "window-consume-or-expel-right"
-"Mod+Comma" = "window-consume-left"
-"Mod+Period" = "window-move-right"
+"Mod+Shift+Comma" = "window-consume-left"
+"Mod+Shift+Period" = "window-move-right"
 "Mod+Ctrl+Comma" = "window-swap-left"
 "Mod+Ctrl+Period" = "window-swap-right"
 "Mod+Ctrl+BracketLeft" = "column-focus-first"
@@ -399,7 +446,7 @@ blur_popups = true
 "Mod+F" = "window-toggle-maximize"
 "Mod+Shift+F" = "window-toggle-fullscreen"
 "Mod+Ctrl+Shift+F" = "window-toggle-windowed-fullscreen"
-"Mod+M" = "window-toggle-maximize-to-edges"
+"Mod+M" = "spawn noctalia msg control-center media"
 "Mod+Ctrl+F" = "window-toggle-maximize"
 
 "Mod+Shift+C" = "column-center"
@@ -412,7 +459,6 @@ blur_popups = true
 
 "Mod+Alt+V" = { action = "window-toggle-floating", repeat = false }
 "Mod+Shift+V" = { action = "window-focus-switch-floating", repeat = false }
-"Mod+W" = { action = "column-toggle-tabbed", repeat = false }
 
 # --- Media, volume and brightness ---
 # Routed through Noctalia so its OSDs show; safe while the session is locked.

@@ -8,6 +8,8 @@
     ];
     # Deduplicate on the scheduled timer so downloads and rebuilds can finish first.
     auto-optimise-store = false;
+    # Nix defaults this to 1 MiB; transfers can stall when the buffer fills (Nix manual).
+    download-buffer-size = 67108864; # 64 MiB
   };
 
   nix.gc = {
@@ -134,6 +136,7 @@
     liberation_ttf
     roboto
     inter
+    (pkgs.callPackage ../../pkgs/google-sans-flex.nix { })
     nerd-fonts.jetbrains-mono
   ];
 }

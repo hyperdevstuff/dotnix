@@ -27,6 +27,7 @@ in
     # JavaScript/TypeScript. nodejs ships npm and corepack.
     nodejs
     bun
+    pnpm
 
     # Cloudflare. wrangler covers Workers, Pages, D1, R2, KV and Queues;
     # cloudflared is the tunnel client and the DoH proxy; flarectl drives the

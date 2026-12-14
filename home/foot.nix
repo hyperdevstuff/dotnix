@@ -8,7 +8,27 @@
     include=/home/hyper/.config/matugen/generated/foot-colors.ini
 
     [main]
-    font=JetBrainsMono Nerd Font:size=14
-    pad=10x10
+    font=JetBrainsMono Nerd Font:size=12
+    pad=12x12
+
+    [cursor]
+    style=beam
+
+    [scrollback]
+    lines=10000
+
+    [bell]
+    system=no
+    urgent=no
+
+    [csd]
+    preferred=none
+
+    [mouse]
+    hide-when-typing=yes
+
+    [colors-dark]
+    alpha=0.94
+    blur=yes
   '';
 }

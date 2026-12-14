@@ -1,0 +1,12 @@
+{
+  "mcp": {
+    "servers": {
+      "nixos": {
+        "type": "local",
+        "command": [
+          "mcp-nixos"
+        ]
+      }
+    }
+  }
+}

@@ -79,6 +79,12 @@
 
   xdg.enable = true;
 
+  # Terminal=true desktop entries (and Noctalia's launcher) run kitty.
+  xdg.terminal-exec = {
+    enable = true;
+    settings.default = [ "kitty.desktop" ];
+  };
+
   # XDG user directories were never generated, so XDG_PICTURES_DIR was unset
   # and apps such as DMS fell back to $HOME for screenshots. Manage the file so
   # ~/Pictures is discoverable and DMS writes to ~/Pictures/Screenshots.
@@ -211,6 +217,7 @@
     EDITOR = "nvim";
     VISUAL = "nvim";
     BROWSER = "helium";
+    TERMINAL = "kitty";
   };
 
   home.packages = with pkgs; [
